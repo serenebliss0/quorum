@@ -67,11 +67,13 @@ public class PolicyService
         );
     }
 
+
     public bool IsRegistrationOpen(DateTime now)
     {
         AcademicPolicy policy = _store.LoadPolicy();
 
-        return now >= policy.RegistrationStart &&
-               now <= policy.RegistrationEnd;
+        return now.Date >= policy.RegistrationStart.Date &&
+            now.Date <= policy.RegistrationEnd.Date;
     }
-}
+    }
+

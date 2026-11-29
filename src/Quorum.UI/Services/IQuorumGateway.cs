@@ -1,3 +1,4 @@
+
 using System.IO;
 using System.Text.Json;
 using Quorum.Data.Models;
@@ -31,24 +32,34 @@ public sealed record TeacherDisplayItem(
     string FullName,
     string Username);
 
-/// <summary>
-/// UI-facing gateway matching Class Diagram B service contracts plus institution/admin onboarding.
-/// AuthService and Admin/Teacher user provisioning run live against IDataStore;
-/// CourseService, RegistrationService, and PolicyService calls bridge to Increment 2 Logic once implemented.
-/// </summary>
 public interface IQuorumGateway
 {
     bool HasAdminAccount();
     string GetInstitutionName();
     OperationResult SaveInstitutionName(User actor, string institutionName);
-    OperationResult SetupInstitutionAndAdmin(string institutionName, string fullName, string username, string password);
+    OperationResult SetupInstitutionAndAdmin(
+        string institutionName,
+        string fullName,
+        string username,
+        string password);
 
     User? Login(string username, string password);
-    OperationResult RegisterStudent(string fullName, string username, string password, string matricNo);
-    OperationResult RegisterTeacher(string fullName, string username, string password);
+    OperationResult RegisterStudent(
+        string fullName,
+        string username,
+        string password,
+        string matricNo);
+    OperationResult RegisterTeacher(
+        string fullName,
+        string username,
+        string password);
 
     List<TeacherDisplayItem> GetTeachers(User actor);
-    OperationResult AddTeacherByAdmin(User actor, string fullName, string username, string password);
+    OperationResult AddTeacherByAdmin(
+        User actor,
+        string fullName,
+        string username,
+        string password);
 
     List<CourseDisplayItem> BrowseCourses();
     List<RegistrationDisplayItem> GetStudentRegistrations(string studentId);
@@ -57,10 +68,20 @@ public interface IQuorumGateway
     OperationResult Drop(string studentId, string courseCode);
 
     List<CourseDisplayItem> GetTeacherCourses(User actor);
-    OperationResult CreateCourse(User actor, string code, string title, int capacity, int minToRun);
-    List<EnrolmentDisplayItem> GetCourseEnrolments(User actor, string courseCode);
+    OperationResult CreateCourse(
+        User actor,
+        string code,
+        string title,
+        int capacity,
+        int minToRun);
+    List<EnrolmentDisplayItem> GetCourseEnrolments(
+        User actor,
+        string courseCode);
 
-    OperationResult UpdateCourseCredits(User actor, string courseCode, int credits);
+    OperationResult UpdateCourseCredits(
+        User actor,
+        string courseCode,
+        int credits);
     AcademicPolicy GetPolicy();
     OperationResult SavePolicy(User actor, AcademicPolicy policy);
 }
@@ -69,44 +90,43 @@ public sealed class QuorumGateway : IQuorumGateway
 {
     private readonly IDataStore _store;
     private readonly AuthService _authService;
+    private readonly CourseService _courseService;
+    private readonly PolicyService _policyService;
+    private readonly RegistrationService _registrationService;
     private readonly string _institutionPath;
-
-    private readonly List<CourseDisplayItem> _previewCourses =
-    [
-        new("SEN201", "Software Engineering", 3, "18 / 40", 40, 10, "Running"),
-        new("CSC201", "Data Structures", 3, "40 / 40", 40, 10, "Full"),
-        new("MTH201", "Linear Algebra", 3, "2 / 35", 35, 8, "Open"),
-    ];
-
-    private readonly List<RegistrationDisplayItem> _previewRegistrations =
-    [
-        new("SEN201", "Software Engineering", 3, "2026-11-26"),
-        new("CSC202", "Operating Systems", 3, "2026-11-26"),
-        new("GST201", "Academic Writing", 3, "2026-11-26"),
-    ];
-
-    private readonly AcademicPolicy _previewPolicy = new()
-    {
-        MinCredits = 12,
-        MaxCredits = 24,
-        RegistrationStart = new DateTime(2026, 11, 1),
-        RegistrationEnd = new DateTime(2026, 12, 4),
-    };
 
     public QuorumGateway()
     {
         _store = new JsonDataStore();
-        _authService = new AuthService(_store);
 
-        string dataDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        _authService = new AuthService(_store);
+        _courseService = new CourseService(_store);
+        _policyService = new PolicyService(_store);
+        _registrationService = new RegistrationService(
+            _store,
+            _policyService
+        );
+
+        string dataDirectory = Path.Combine(
+            Environment.GetFolderPath(
+                Environment.SpecialFolder.LocalApplicationData),
             "Quorum");
-        Directory.CreateDirectory(dataDir);
-        _institutionPath = Path.Combine(dataDir, "institution.json");
+
+        Directory.CreateDirectory(dataDirectory);
+
+        _institutionPath = Path.Combine(
+            dataDirectory,
+            "institution.json"
+        );
     }
 
+    // Institution and administrator setup
+
     public bool HasAdminAccount()
-        => _store.LoadUsers().Any(u => u.Role == UserRole.Administrator);
+    {
+        return _store.LoadUsers()
+            .Any(user => user.Role == UserRole.Administrator);
+    }
 
     public string GetInstitutionName()
     {
@@ -116,32 +136,55 @@ public sealed class QuorumGateway : IQuorumGateway
         try
         {
             string json = File.ReadAllText(_institutionPath);
-            using JsonDocument doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("InstitutionName", out JsonElement prop))
+
+            using JsonDocument document = JsonDocument.Parse(json);
+
+            if (document.RootElement.TryGetProperty(
+                    "InstitutionName",
+                    out JsonElement property))
             {
-                string? name = prop.GetString();
+                string? name = property.GetString();
+
                 if (!string.IsNullOrWhiteSpace(name))
                     return name;
             }
         }
-        catch
+        catch (JsonException)
         {
-            // Fallback to default display name if settings file is unreadable.
+            // Use the default name if the settings file is invalid.
+        }
+        catch (IOException)
+        {
+            // Use the default name if the settings file cannot be read.
         }
 
         return "Quorum University";
     }
 
-    public OperationResult SaveInstitutionName(User actor, string institutionName)
+    public OperationResult SaveInstitutionName(
+        User actor,
+        string institutionName)
     {
-        if (actor.Role != UserRole.Administrator)
-            return OperationResult.Failure("Only an Administrator can update institution settings.");
+        if (actor is null ||
+            actor.Role != UserRole.Administrator)
+        {
+            return OperationResult.Failure(
+                "Only an Administrator can update institution settings."
+            );
+        }
 
         if (string.IsNullOrWhiteSpace(institutionName))
-            return OperationResult.Failure("Institution name is required.");
+        {
+            return OperationResult.Failure(
+                "Institution name is required."
+            );
+        }
 
         WriteInstitutionName(institutionName.Trim());
-        return OperationResult.Success($"Institution updated to {institutionName.Trim()}.");
+
+        return OperationResult.Success(
+            "Institution name updated successfully."
+        );
     }
 
     public OperationResult SetupInstitutionAndAdmin(
@@ -150,108 +193,267 @@ public sealed class QuorumGateway : IQuorumGateway
         string username,
         string password)
     {
+        if (HasAdminAccount())
+        {
+            return OperationResult.Failure(
+                "An Administrator account has already been configured."
+            );
+        }
+
         if (string.IsNullOrWhiteSpace(institutionName) ||
             string.IsNullOrWhiteSpace(fullName) ||
             string.IsNullOrWhiteSpace(username) ||
             string.IsNullOrWhiteSpace(password))
         {
-            return OperationResult.Failure("All setup fields are required.");
+            return OperationResult.Failure(
+                "All setup fields are required."
+            );
         }
 
         List<User> users = _store.LoadUsers();
-        if (users.Any(u => u.Username.Equals(username.Trim(), StringComparison.OrdinalIgnoreCase)))
-            return OperationResult.Failure("Username already exists.");
 
-        var (hash, salt) = PasswordHasher.HashPassword(password);
-        User admin = new()
+        if (users.Any(user =>
+                user.Username.Equals(
+                    username.Trim(),
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return OperationResult.Failure(
+                "Username already exists."
+            );
+        }
+
+        var credentials = PasswordHasher.HashPassword(password);
+
+        User administrator = new()
         {
             FullName = fullName.Trim(),
             Username = username.Trim(),
-            PasswordHash = hash,
-            Salt = salt,
-            Role = UserRole.Administrator,
+            PasswordHash = credentials.Hash,
+            Salt = credentials.Salt,
+            Role = UserRole.Administrator
         };
 
-        users.Add(admin);
+        users.Add(administrator);
         _store.SaveUsers(users);
+
         WriteInstitutionName(institutionName.Trim());
 
-        return OperationResult.Success("Institution and Administrator account configured.");
+        return OperationResult.Success(
+            "Institution and Administrator account configured successfully."
+        );
     }
 
     private void WriteInstitutionName(string name)
     {
-        string json = JsonSerializer.Serialize(new { InstitutionName = name });
+        string json = JsonSerializer.Serialize(
+            new { InstitutionName = name },
+            new JsonSerializerOptions { WriteIndented = true }
+        );
+
         File.WriteAllText(_institutionPath, json);
     }
+
+    // Authentication and account management
 
     public User? Login(string username, string password)
         => _authService.Login(username, password);
 
-    public OperationResult RegisterStudent(string fullName, string username, string password, string matricNo)
-        => _authService.RegisterStudent(fullName, username, password, matricNo);
+    public OperationResult RegisterStudent(
+        string fullName,
+        string username,
+        string password,
+        string matricNo)
+        => _authService.RegisterStudent(
+            fullName,
+            username,
+            password,
+            matricNo
+        );
 
-    public OperationResult RegisterTeacher(string fullName, string username, string password)
-        => _authService.RegisterTeacher(fullName, username, password);
+    public OperationResult RegisterTeacher(
+        string fullName,
+        string username,
+        string password)
+        => _authService.RegisterTeacher(
+            fullName,
+            username,
+            password
+        );
 
     public List<TeacherDisplayItem> GetTeachers(User actor)
     {
-        if (actor.Role != UserRole.Administrator)
+        if (actor is null ||
+            actor.Role != UserRole.Administrator)
+        {
             return [];
+        }
 
         return _store.LoadUsers()
-            .Where(u => u.Role == UserRole.Teacher)
-            .Select(u => new TeacherDisplayItem(u.FullName, u.Username))
+            .Where(user => user.Role == UserRole.Teacher)
+            .Select(user => new TeacherDisplayItem(
+                user.FullName,
+                user.Username))
             .ToList();
     }
 
-    public OperationResult AddTeacherByAdmin(User actor, string fullName, string username, string password)
+    public OperationResult AddTeacherByAdmin(
+        User actor,
+        string fullName,
+        string username,
+        string password)
     {
-        if (actor.Role != UserRole.Administrator)
-            return OperationResult.Failure("Only an Administrator can add teachers.");
+        if (actor is null ||
+            actor.Role != UserRole.Administrator)
+        {
+            return OperationResult.Failure(
+                "Only an Administrator can add teachers."
+            );
+        }
 
-        return _authService.RegisterTeacher(fullName, username, password);
+        return _authService.RegisterTeacher(
+            fullName,
+            username,
+            password
+        );
     }
 
+    // Course browsing and management
+
     public List<CourseDisplayItem> BrowseCourses()
-        => [.. _previewCourses];
-
-    public List<RegistrationDisplayItem> GetStudentRegistrations(string studentId)
-        => [.. _previewRegistrations];
-
-    public bool IsBelowMinCredits(string studentId)
-        => _previewRegistrations.Sum(r => r.Credits) < _previewPolicy.MinCredits;
-
-    public OperationResult Register(string studentId, string courseCode)
-        => OperationResult.Failure("RegistrationService pending Increment 2 wiring.");
-
-    public OperationResult Drop(string studentId, string courseCode)
-        => OperationResult.Failure("RegistrationService pending Increment 2 wiring.");
+    {
+        return BuildCourseDisplayItems(
+            _courseService.BrowseCourses()
+        );
+    }
 
     public List<CourseDisplayItem> GetTeacherCourses(User actor)
-        =>
-        [
-            new("SEN201", "Software Engineering", 3, "18 / 40", 40, 10, "Running"),
-            new("SEN204", "Formal Methods", 3, "4 / 30", 30, 8, "Open"),
-        ];
+    {
+        return BuildCourseDisplayItems(
+            _courseService.GetTeacherCourses(actor)
+        );
+    }
 
-    public OperationResult CreateCourse(User actor, string code, string title, int capacity, int minToRun)
-        => OperationResult.Failure("CourseService pending Increment 2 wiring.");
+    private List<CourseDisplayItem> BuildCourseDisplayItems(
+        List<Course> courses)
+    {
+        List<Registration> registrations =
+            _store.LoadRegistrations();
 
-    public List<EnrolmentDisplayItem> GetCourseEnrolments(User actor, string courseCode)
-        =>
-        [
-            new("24/0102", "AJAYI Oluwasemire", "semire.ajayi", courseCode),
-            new("24/0118", "OKEKE Kenechukwu", "kene.okeke", courseCode),
-            new("24/0145", "OKIKE Tochukwu", "tochu.okike", courseCode),
-        ];
+        return courses.Select(course =>
+        {
+            int enrolled = registrations.Count(registration =>
+                registration.CourseCode.Equals(
+                    course.Code,
+                    StringComparison.OrdinalIgnoreCase));
 
-    public OperationResult UpdateCourseCredits(User actor, string courseCode, int credits)
-        => OperationResult.Failure("CourseService pending Increment 2 wiring.");
+            string status = _courseService
+                .GetCourseStatus(course.Code)
+                .ToString();
+
+            return new CourseDisplayItem(
+                course.Code,
+                course.Title,
+                course.Credits,
+                $"{enrolled} / {course.Capacity}",
+                course.Capacity,
+                course.MinToRun,
+                status
+            );
+        }).ToList();
+    }
+
+    public OperationResult CreateCourse(
+        User actor,
+        string code,
+        string title,
+        int capacity,
+        int minToRun)
+        => _courseService.CreateCourse(
+            actor,
+            code,
+            title,
+            capacity,
+            minToRun
+        );
+
+    public OperationResult UpdateCourseCredits(
+        User actor,
+        string courseCode,
+        int credits)
+        => _courseService.UpdateCourseCredits(
+            actor,
+            courseCode,
+            credits
+        );
+
+    // Student registrations
+
+    public List<RegistrationDisplayItem> GetStudentRegistrations(
+        string studentId)
+    {
+        List<Course> courses = _courseService.BrowseCourses();
+
+        Dictionary<string, Course> courseLookup = courses
+            .ToDictionary(
+                course => course.Code,
+                StringComparer.OrdinalIgnoreCase
+            );
+
+        return _registrationService
+            .GetStudentRegistrations(studentId)
+            .Where(registration =>
+                courseLookup.ContainsKey(registration.CourseCode))
+            .Select(registration =>
+            {
+                Course course = courseLookup[registration.CourseCode];
+
+                return new RegistrationDisplayItem(
+                    course.Code,
+                    course.Title,
+                    course.Credits,
+                    registration.RegisteredAt.ToString("yyyy-MM-dd")
+                );
+            })
+            .ToList();
+    }
+
+    public bool IsBelowMinCredits(string studentId)
+        => _registrationService.IsBelowMinCredits(studentId);
+
+    public OperationResult Register(
+        string studentId,
+        string courseCode)
+        => _registrationService.Register(studentId, courseCode);
+
+    public OperationResult Drop(
+        string studentId,
+        string courseCode)
+        => _registrationService.Drop(studentId, courseCode);
+
+    // Course enrolments
+
+    public List<EnrolmentDisplayItem> GetCourseEnrolments(
+        User actor,
+        string courseCode)
+    {
+        return _registrationService
+            .GetCourseEnrolments(actor, courseCode)
+            .Select(student => new EnrolmentDisplayItem(
+                student.MatricNumber,
+                student.FullName,
+                student.Username,
+                courseCode
+            ))
+            .ToList();
+    }
+
+    // Academic policy
 
     public AcademicPolicy GetPolicy()
-        => _previewPolicy;
+        => _policyService.GetPolicy();
 
-    public OperationResult SavePolicy(User actor, AcademicPolicy policy)
-        => OperationResult.Failure("PolicyService pending Increment 2 wiring.");
+    public OperationResult SavePolicy(
+        User actor,
+        AcademicPolicy policy)
+        => _policyService.SavePolicy(actor, policy);
 }

@@ -456,4 +456,60 @@ public class Increment2ServiceTests
 
         Assert.Single(students);
     }
+
+
+[Fact]
+public void RegistrationIsOpenOnStartDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today,
+        RegistrationEnd = DateTime.Today.AddDays(7)
+    });
+
+    Assert.True(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddHours(23)
+        )
+    );
+}
+
+[Fact]
+public void RegistrationIsOpenThroughoutEndDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today.AddDays(-7),
+        RegistrationEnd = DateTime.Today
+    });
+
+    Assert.True(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddHours(23)
+        )
+    );
+}
+
+[Fact]
+public void RegistrationIsClosedAfterEndDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today.AddDays(-7),
+        RegistrationEnd = DateTime.Today
+    });
+
+    Assert.False(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddDays(1)
+        )
+    );
+}
+
 }
