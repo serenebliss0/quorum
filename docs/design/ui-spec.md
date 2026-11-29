@@ -64,7 +64,7 @@ Secondary & Derived Tokens:
 ## 3. Views Inside `MainWindow`
 
 ### 3.0 `SplashView` (`1280 × 720`)
-- Centered placeholder geometric Quorum emblem (`76 × 76` rounded badge), `"Quorum"` title, `"Course Registration System"`, and indeterminate `ProgressBar`. Transitions after `1.3 s` to `AdminSetupView` (if `!HasAdminAccount()`) or `AuthView`.
+- Centered Fluent Quorum emblem (`88 × 88` rounded badge), `"Quorum"` title, `"Course Registration System"`, and indeterminate `ProgressBar`. Transitions after `1.3 s` to `AdminSetupView` (if `!HasAdminAccount()`) or `AuthView`.
 
 ### 3.1 `AdminSetupView` (`1280 × 720`, First-Run Onboarding)
 - **Layout:** Two-column split (`1.05*` 3-step onboarding hero + `1*` setup form card).

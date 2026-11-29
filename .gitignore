@@ -12,6 +12,8 @@
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
+publish/
+dist/
 x64/
 x86/
 [Ww][Ii][Nn]32/
@@ -55,3 +57,4 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+docs/Quorum-SEN201-Project-Report.docx

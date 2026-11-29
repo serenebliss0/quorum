@@ -3,24 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Background="{DynamicResource BgMicaBrush}">
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <!-- Placeholder Geometric Quorum Logo -->
-            <Border Width="76"
-                    Height="76"
-                    CornerRadius="18"
-                    Background="{DynamicResource AccentPrimaryBrush}"
-                    HorizontalAlignment="Center"
-                    Margin="0,0,0,18">
-                <Path Data="M12 3a9 9 0 1 0 6.36 15.36L21 21M12 7a5 5 0 1 0 3.54 8.54"
-                      Stroke="{DynamicResource TextOnAccentBrush}"
-                      StrokeThickness="2.4"
-                      StrokeStartLineCap="Round"
-                      StrokeEndLineCap="Round"
-                      Width="38"
-                      Height="38"
-                      Stretch="Uniform"
-                      HorizontalAlignment="Center"
-                      VerticalAlignment="Center" />
-            </Border>
+            <!-- Quorum App Logo -->
+            <Image Source="pack://application:,,,/Assets/quorum-logo.png"
+                   Width="88"
+                   Height="88"
+                   RenderOptions.BitmapScalingMode="HighQuality"
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,18" />
 
             <TextBlock Text="Quorum"
                        FontFamily="{StaticResource AppFont}"
