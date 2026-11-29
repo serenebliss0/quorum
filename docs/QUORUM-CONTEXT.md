@@ -9,7 +9,7 @@
 - **Storage:** Local JSON file by default. Supabase is optional only if time allows.
 - **Repository:** https://github.com/serenebliss0/quorum
 - **Deadline:** 4 December 2026.
-- **Process model:** Incremental, 3 increments plus an optional fourth.
+- **Process model:** Incremental, 4 increments implemented (plus optional Increment 5 web/cloud stretch).
 - **Goal:** Keep the system simple. Prioritise a working, well-documented, compilable application over extra features.
 
 ## 2. Team and proposed roles
@@ -41,24 +41,30 @@ All C# must compile and run without errors. Links must be publicly viewable.
 ## 4. Scope
 
 ### Students can
-- Create an account and log in.
-- Browse courses.
-- Register for a course.
+- Create an account (with required email, matriculation number, configured department and configured academic level) and log in.
+- Manage their profile details and profile photo.
+- Browse courses (including department, level/year, and assigned instructors).
+- Register for eligible courses (matching course department and level unless unrestricted).
 - View their registered courses.
 - Drop a course.
 
 ### Teachers can
-- Create an account and log in.
-- Create courses, including capacity and minimum-to-run values.
-- View students enrolled in their courses.
+- Create an account (with required email and configured department) and log in.
+- Manage their profile details and profile photo.
+- Create courses, including department, level/year, capacity and minimum-to-run values.
+- View courses they lead or co-teach, inspect fellow instructors across courses, and assign co-teachers.
+- View students enrolled in courses they lead or co-teach.
 
 ### Administrators can
-- Log in (provisioned account).
-- Browse all courses and create courses.
+- Log in (provisioned account) and manage their profile and photo.
+- Browse all courses, create courses, and edit individual course credit values.
 - View students enrolled across all courses.
-- Configure minimum and maximum credit limits, individual course credit values, registration periods, academic policies and system settings.
+- Add teachers and students individually, import student rosters via CSV, and assign co-teachers to courses.
+- Configure minimum and maximum credit limits, registration periods, optional allowed email domain, allowed departments, allowed academic levels/years, and institution settings.
 
 ### Business rules
+- Sign-up and provisioning require a valid email (matching `AllowedEmailDomain` when configured), a configured department, and (for students) a configured level.
+- A student cannot register for a course restricted to a different department or academic level unless unrestricted (`All Departments` / `All Levels`).
 - A student cannot register for the same course twice.
 - A student cannot register for a course when enrolled count is greater than or equal to capacity.
 - Registrations must respect the configured credit limits and active registration period.
@@ -66,9 +72,8 @@ All C# must compile and run without errors. Links must be publicly viewable.
 - Course statuses are **Open**, **Running**, and **Full**. Full takes precedence when enrolled count reaches capacity; otherwise Running applies when the minimum-to-run threshold has been met; otherwise the status is Open.
 
 ### Stretch / future features (do not promise these in the SRS)
-- Teachers viewing other teachers in a course.
-- Supabase storage.
-- External APIs and event-driven integrations (future possibilities outside the current MVP).
+- Supabase storage and Blazor cross-platform web portal (future work outside the current WPF MVP).
+- External APIs, SMTP email verification, and event-driven integrations.
 
 Do not add features beyond this scope without an explicit team decision.
 
@@ -90,16 +95,16 @@ The test project is separate from the three application layers. Supabase, if imp
 ### Security
 - Never commit API keys or secrets. Keep them out of the repository.
 
-## 6. Draft data contract
+## 6. Data contract
 
 Update this contract when the team approves a change.
 
-- **User:** Id, FullName, Username, PasswordHash, Salt, Role.
-- **Student : User:** MatricNumber.
-- **Course:** Code, Title, Credits, Capacity, MinToRun, TeacherId.
+- **User:** Id, FullName, Username, PasswordHash, Salt, Role, Email, Department, ProfilePhotoPath.
+- **Student : User:** MatricNumber, Level.
+- **Course:** Code, Title, Credits, Capacity, MinToRun, Department, Level, TeacherId, CoTeacherIds.
 - **Registration:** StudentId, CourseCode, RegisteredAt.
-- **AcademicPolicy:** MinCredits, MaxCredits, RegistrationStart, RegistrationEnd, PolicySettings (draft; final fields to be confirmed in code).
-- **IDataStore:** load and save users, courses, registrations and academic policies/settings.
+- **AcademicPolicy:** MinCredits, MaxCredits, RegistrationStart, RegistrationEnd, AllowedEmailDomain, Departments, Levels.
+- **IDataStore:** load and save users, courses, registrations and academic policy (`institution.json` persists InstitutionName).
 
 Keep the model simple and consistent with the three-layer structure. Do not silently add fields or entities.
 
@@ -121,19 +126,21 @@ Keep the model simple and consistent with the three-layer structure. Do not sile
 |---|---|---|
 | 1 | Models, JSON storage, sign-up and login | By 24 November |
 | 2 | Course creation, student registration, duplicate/full/quorum rules | By 28 November |
-| 3 | Teacher view, validation, polish and unit tests | By 30 November |
-| 4 (optional) | Supabase implementation | Only if ahead |
+| 3 | Teacher view, Admin course creation, validation, polish and tests | By 29 November |
+| 4 | Multi-page WPF overhaul, profiles/photos, co-teachers, CSV import, domain & dept/level eligibility | By 30 November |
+| 5 (future/optional) | Cross-platform Blazor/Supabase implementation | Future work |
 
 Then complete system and acceptance testing on 1 December, video and PDF on 2–3 December, and submit on 4 December. No new features after 30 November.
 
 ## 9. Current state
 
-- **On `main` (Increments 1–2 complete, Increment 3 polish underway):**
-  - `Quorum.Data`: `UserRole`, `User`, `Student`, `Course`, `CourseStatus`, `Registration`, `AcademicPolicy`, `IDataStore`, and `JsonDataStore` implemented.
-  - `Quorum.Logic`: `AuthService`, `PasswordHasher`, `CourseService` (allowing both `Teacher` and `Administrator` to call `CreateCourse`), `PolicyService` (inclusive `RegistrationStart.Date`..`RegistrationEnd.Date` registration window check), and `RegistrationService` implemented and live-wired into WPF via `QuorumGateway`.
-  - `Quorum.UI`: Single-window Fluent WPF app with `SplashView`, first-run `AdminSetupView`, split `AuthView`, `StudentView`, `TeacherView`, and `AdminView` (including `Update Credits`, `Create Course`, `All Enrolments`, `Institution & AcademicPolicy`, and `Add Teacher`), automatic Windows system Light/Dark theme detection, `800 ms` hover tooltips, and `≡ Menu` collapsible rails.
-  - `Quorum.Tests`: `AuthServiceTests`, `Increment2ServiceTests`, and `JsonDataStoreIntegrationTests` (`TC-INT-001`–`TC-INT-008`).
-- **Remaining:** Keep placeholder `Class1.cs` files intact for teammate checkpoints, export refreshed `Use Case Diagram.png` from `uc-use-case.puml`, complete 1 Dec system & acceptance testing in `docs/testing/test-plan.md`, collect matriculation numbers & update `docs/planning/team-roles.md`, record the demo video + screenshots, and finish/export `docs/PROJECT-REPORT.md` to PDF by 4 December.
+- **On `feat/increment-4` (Increment 4 WPF overhaul & rich profiles/co-teaching):**
+  - `Quorum.Data`: Extended `User` (`Email`, `Department`, `ProfilePhotoPath`), `Student` (`Level`), `Course` (`CoTeacherIds`), and `AcademicPolicy` (`AllowedEmailDomain`), with polymorphic `JsonDataStore.SaveUsers` preservation.
+  - `Quorum.Logic`: Added profile updates (`AuthService.UpdateUserProfile`), institutional email-domain enforcement across sign-up/profile/imports, Admin bulk student CSV import (`AuthService.ImportStudentsFromCsv`), directory lookups (`GetTeachers`, `GetStudents`), and co-teacher assignment/visibility (`CourseService.AssignCoTeacher`, `GetCourseTeachers`, plus co-teacher enrolment access in `RegistrationService`).
+  - `Quorum.UI`: Replaced scrolling all-in-one dashboards with dedicated sidebar-switched pages across `StudentView`, `TeacherView`, and `AdminView` (adding `Students & CSV Import` and `Allowed Institutional Email Domain`), fixed the collapsed rail icon clipping bug via centered `NavRailHelper` styling, and added shared `ProfilePanel` (avatar upload + full metadata) and `Course Teachers` / co-teaching pages.
+  - `Quorum.Tests`: Added `Increment4ProfileAndFacultyTests` covering metadata persistence, profile updates, co-teaching authorization, email-domain restriction, and Admin CSV student import.
+- **On `main`:** Remains untouched at `c41ef3e` (Increments 1–3).
+- **Remaining:** Keep placeholder `Class1.cs` files intact for teammate checkpoints, verify/merge `feat/increment-4` when ready, re-export `Use Case Diagram.png`, complete system & acceptance testing in `docs/testing/test-plan.md`, record demo video + screenshots, and export `docs/PROJECT-REPORT.md` to PDF by 4 December.
 - Do not report an item as completed unless there is evidence.
 
 ## 10. Session log (append only)
@@ -179,3 +186,4 @@ Then complete system and acceptance testing on 1 December, video and PDF on 2–
 - **2026-11-26:** Built single-window Fluent WPF UI (`MainWindow` 1280x720, Light/Dark themes, responsive `< 960 px` views, `IQuorumGateway`), moved `AuthServiceTests` to `tests/Quorum.Tests/UnitTest1.cs`, added `.github/workflows/ci.yml` and `.github/workflows/release.yml`, verified `dotnet build` & `dotnet test` (`11 / 11` passed), and merged PR #1 into `main` (`132f9b6`).
 - **2026-11-26 (PM-approved UX & onboarding update on `feat/ui-polish`):** Added `SplashView`, first-run `AdminSetupView` (School/University Name + Administrator provisioning into `IDataStore`), split `AuthView` with unclipped `TabControl` tabs, Windows system theme auto-detection (`AppsUseLightTheme`), `≡ Menu` collapsible navigation rails, `800 ms` hover tooltips (explaining `MinToRun`, `Capacity`, `Credits`, `Status`, and policy fields), and `Institution Settings` + `Add Teacher` in `AdminView`. Synced Figma (`02 · Wireframes`, `03 · High Fidelity (Light)`, `04 · High Fidelity (Dark)`) and `docs/design/ui-spec.md`.
 - **2026-11-29 (Increment 3 polish & Admin course creation):** Confirmed `Administrator` can also create courses (`CourseService.CreateCourse`), added `Create Course` UI card in `AdminView`, updated `docs/design/uc-use-case.puml`, `docs/requirements/SRS.md`, `docs/design/ui-spec.md`, and `docs/testing/test-plan.md`, added `AdministratorCanCreateCourse` + `JsonDataStoreIntegrationTests` (`TC-INT-001`–`TC-INT-008`), and intentionally kept empty `Class1.cs` files for group member checkpoints.
+- **2026-11-29 (Increment 4 on `feat/increment-4`):** Overhauled WPF `StudentView`, `TeacherView`, and `AdminView` from single scrolling dashboards into multi-page navigation (`NavRailHelper`), fixed collapsed rail icon clipping (`64 px` centered icons), added `User`/`Student` metadata (`Email`, `Department`, `Level`, `ProfilePhotoPath`), reusable `ProfilePanel`, co-teacher assignment & cross-course instructor visibility (`Course.CoTeacherIds`, `CourseService.AssignCoTeacher`, `GetCourseTeachers`), required institutional email/department/level validation, Admin-configured `Departments` & `Levels`/`Years`, course department+level eligibility enforcement (`RegistrationService.Register`), optional `AllowedEmailDomain`, and Admin student provisioning + CSV import (`AuthService.ImportStudentsFromCsv`). Kept `main` untouched.

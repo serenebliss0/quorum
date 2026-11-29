@@ -14,23 +14,43 @@ public sealed record CourseDisplayItem(
     string CapacityText,
     int Capacity,
     int MinToRun,
-    string Status);
+    string Status,
+    string InstructorsText,
+    string Department,
+    string Level);
 
 public sealed record RegistrationDisplayItem(
     string CourseCode,
     string Title,
     int Credits,
-    string RegisteredAtText);
+    string RegisteredAtText,
+    string InstructorsText);
 
 public sealed record EnrolmentDisplayItem(
     string MatricNumber,
     string FullName,
     string Username,
-    string CourseCode);
+    string CourseCode,
+    string Department,
+    string Level,
+    string Email);
 
 public sealed record TeacherDisplayItem(
+    string Id,
     string FullName,
-    string Username);
+    string Username,
+    string Email,
+    string Department,
+    string ProfilePhotoPath);
+
+public sealed record StudentDisplayItem(
+    string Id,
+    string FullName,
+    string Username,
+    string MatricNumber,
+    string Department,
+    string Level,
+    string Email);
 
 public interface IQuorumGateway
 {
@@ -48,18 +68,49 @@ public interface IQuorumGateway
         string fullName,
         string username,
         string password,
-        string matricNo);
+        string matricNo,
+        string email = "",
+        string department = "",
+        string level = "");
     OperationResult RegisterTeacher(
         string fullName,
         string username,
-        string password);
+        string password,
+        string email = "",
+        string department = "");
+
+    OperationResult UpdateUserProfile(
+        User actor,
+        string fullName,
+        string email,
+        string department,
+        string? matricNumber = null,
+        string? level = null,
+        string? profilePhotoPath = null);
+    string SaveProfilePhoto(string userId, string sourceFilePath);
 
     List<TeacherDisplayItem> GetTeachers(User actor);
     OperationResult AddTeacherByAdmin(
         User actor,
         string fullName,
         string username,
-        string password);
+        string password,
+        string email = "",
+        string department = "");
+    List<StudentDisplayItem> GetStudents(User actor);
+    OperationResult AddStudentByAdmin(
+        User actor,
+        string fullName,
+        string username,
+        string password,
+        string matricNo,
+        string email = "",
+        string department = "",
+        string level = "");
+    OperationResult ImportStudentsFromCsv(
+        User actor,
+        string csvContent,
+        string defaultPassword = "");
 
     List<CourseDisplayItem> BrowseCourses();
     List<RegistrationDisplayItem> GetStudentRegistrations(string studentId);
@@ -73,7 +124,16 @@ public interface IQuorumGateway
         string code,
         string title,
         int capacity,
-        int minToRun);
+        int minToRun,
+        string department = "",
+        string level = "");
+    List<string> GetConfiguredDepartments();
+    List<string> GetConfiguredLevels();
+    OperationResult AssignCoTeacher(
+        User actor,
+        string courseCode,
+        string teacherId);
+    List<TeacherDisplayItem> GetCourseTeachers(string courseCode);
     List<EnrolmentDisplayItem> GetCourseEnrolments(
         User actor,
         string courseCode);
@@ -262,37 +322,82 @@ public sealed class QuorumGateway : IQuorumGateway
         string fullName,
         string username,
         string password,
-        string matricNo)
+        string matricNo,
+        string email = "",
+        string department = "",
+        string level = "")
         => _authService.RegisterStudent(
             fullName,
             username,
             password,
-            matricNo
+            matricNo,
+            email,
+            department,
+            level
         );
 
     public OperationResult RegisterTeacher(
         string fullName,
         string username,
-        string password)
+        string password,
+        string email = "",
+        string department = "")
         => _authService.RegisterTeacher(
             fullName,
             username,
-            password
+            password,
+            email,
+            department
         );
+
+    public OperationResult UpdateUserProfile(
+        User actor,
+        string fullName,
+        string email,
+        string department,
+        string? matricNumber = null,
+        string? level = null,
+        string? profilePhotoPath = null)
+        => _authService.UpdateUserProfile(
+            actor,
+            fullName,
+            email,
+            department,
+            matricNumber,
+            level,
+            profilePhotoPath
+        );
+
+    public string SaveProfilePhoto(string userId, string sourceFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourceFilePath) || !File.Exists(sourceFilePath))
+            return string.Empty;
+
+        string avatarsDir = Path.Combine(
+            Path.GetDirectoryName(_institutionPath) ?? AppContext.BaseDirectory,
+            "avatars"
+        );
+        Directory.CreateDirectory(avatarsDir);
+
+        string ext = Path.GetExtension(sourceFilePath);
+        if (string.IsNullOrWhiteSpace(ext))
+            ext = ".png";
+
+        string targetPath = Path.Combine(avatarsDir, $"{userId}_{Guid.NewGuid():N}{ext}");
+        File.Copy(sourceFilePath, targetPath, overwrite: true);
+        return targetPath;
+    }
 
     public List<TeacherDisplayItem> GetTeachers(User actor)
     {
         if (actor is null ||
-            actor.Role != UserRole.Administrator)
+            (actor.Role != UserRole.Administrator && actor.Role != UserRole.Teacher))
         {
             return [];
         }
 
-        return _store.LoadUsers()
-            .Where(user => user.Role == UserRole.Teacher)
-            .Select(user => new TeacherDisplayItem(
-                user.FullName,
-                user.Username))
+        return _authService.GetTeachers()
+            .Select(ToTeacherDisplayItem)
             .ToList();
     }
 
@@ -300,7 +405,9 @@ public sealed class QuorumGateway : IQuorumGateway
         User actor,
         string fullName,
         string username,
-        string password)
+        string password,
+        string email = "",
+        string department = "")
     {
         if (actor is null ||
             actor.Role != UserRole.Administrator)
@@ -313,9 +420,66 @@ public sealed class QuorumGateway : IQuorumGateway
         return _authService.RegisterTeacher(
             fullName,
             username,
-            password
+            password,
+            email,
+            department
         );
     }
+
+    public List<StudentDisplayItem> GetStudents(User actor)
+    {
+        if (actor is null || actor.Role != UserRole.Administrator)
+            return [];
+
+        return _authService.GetStudents()
+            .Select(student => new StudentDisplayItem(
+                student.Id,
+                student.FullName,
+                student.Username,
+                student.MatricNumber,
+                string.IsNullOrWhiteSpace(student.Department) ? "—" : student.Department,
+                string.IsNullOrWhiteSpace(student.Level) ? "—" : student.Level,
+                string.IsNullOrWhiteSpace(student.Email) ? "—" : student.Email))
+            .ToList();
+    }
+
+    public OperationResult AddStudentByAdmin(
+        User actor,
+        string fullName,
+        string username,
+        string password,
+        string matricNo,
+        string email = "",
+        string department = "",
+        string level = "")
+    {
+        if (actor is null || actor.Role != UserRole.Administrator)
+            return OperationResult.Failure("Only an Administrator can add students.");
+
+        return _authService.RegisterStudent(
+            fullName,
+            username,
+            password,
+            matricNo,
+            email,
+            department,
+            level);
+    }
+
+    public OperationResult ImportStudentsFromCsv(
+        User actor,
+        string csvContent,
+        string defaultPassword = "")
+        => _authService.ImportStudentsFromCsv(actor, csvContent, defaultPassword);
+
+    private static TeacherDisplayItem ToTeacherDisplayItem(User user)
+        => new(
+            user.Id,
+            user.FullName,
+            user.Username,
+            user.Email,
+            user.Department,
+            user.ProfilePhotoPath);
 
     // Course browsing and management
 
@@ -336,8 +500,9 @@ public sealed class QuorumGateway : IQuorumGateway
     private List<CourseDisplayItem> BuildCourseDisplayItems(
         List<Course> courses)
     {
-        List<Registration> registrations =
-            _store.LoadRegistrations();
+        List<Registration> registrations = _store.LoadRegistrations();
+        Dictionary<string, string> teacherNames = _store.LoadUsers()
+            .ToDictionary(u => u.Id, u => u.FullName);
 
         return courses.Select(course =>
         {
@@ -350,6 +515,22 @@ public sealed class QuorumGateway : IQuorumGateway
                 .GetCourseStatus(course.Code)
                 .ToString();
 
+            List<string> instructors = [];
+            if (!string.IsNullOrWhiteSpace(course.TeacherId) &&
+                teacherNames.TryGetValue(course.TeacherId, out string? lead))
+            {
+                instructors.Add(lead);
+            }
+            foreach (string coId in course.CoTeacherIds)
+            {
+                if (teacherNames.TryGetValue(coId, out string? co) && !instructors.Contains(co))
+                    instructors.Add(co);
+            }
+
+            string instructorsText = instructors.Count > 0
+                ? string.Join(", ", instructors)
+                : "Unassigned";
+
             return new CourseDisplayItem(
                 course.Code,
                 course.Title,
@@ -357,7 +538,10 @@ public sealed class QuorumGateway : IQuorumGateway
                 $"{enrolled} / {course.Capacity}",
                 course.Capacity,
                 course.MinToRun,
-                status
+                status,
+                instructorsText,
+                string.IsNullOrWhiteSpace(course.Department) ? "All Departments" : course.Department,
+                string.IsNullOrWhiteSpace(course.Level) ? "All Levels" : course.Level
             );
         }).ToList();
     }
@@ -367,14 +551,33 @@ public sealed class QuorumGateway : IQuorumGateway
         string code,
         string title,
         int capacity,
-        int minToRun)
+        int minToRun,
+        string department = "",
+        string level = "")
         => _courseService.CreateCourse(
             actor,
             code,
             title,
             capacity,
-            minToRun
+            minToRun,
+            department,
+            level
         );
+
+    public List<string> GetConfiguredDepartments() => _policyService.GetPolicy().Departments;
+
+    public List<string> GetConfiguredLevels() => _policyService.GetPolicy().Levels;
+
+    public OperationResult AssignCoTeacher(
+        User actor,
+        string courseCode,
+        string teacherId)
+        => _courseService.AssignCoTeacher(actor, courseCode, teacherId);
+
+    public List<TeacherDisplayItem> GetCourseTeachers(string courseCode)
+        => _courseService.GetCourseTeachers(courseCode)
+            .Select(ToTeacherDisplayItem)
+            .ToList();
 
     public OperationResult UpdateCourseCredits(
         User actor,
@@ -391,9 +594,9 @@ public sealed class QuorumGateway : IQuorumGateway
     public List<RegistrationDisplayItem> GetStudentRegistrations(
         string studentId)
     {
-        List<Course> courses = _courseService.BrowseCourses();
+        List<CourseDisplayItem> courses = BrowseCourses();
 
-        Dictionary<string, Course> courseLookup = courses
+        Dictionary<string, CourseDisplayItem> courseLookup = courses
             .ToDictionary(
                 course => course.Code,
                 StringComparer.OrdinalIgnoreCase
@@ -405,13 +608,14 @@ public sealed class QuorumGateway : IQuorumGateway
                 courseLookup.ContainsKey(registration.CourseCode))
             .Select(registration =>
             {
-                Course course = courseLookup[registration.CourseCode];
+                CourseDisplayItem course = courseLookup[registration.CourseCode];
 
                 return new RegistrationDisplayItem(
                     course.Code,
                     course.Title,
                     course.Credits,
-                    registration.RegisteredAt.ToString("yyyy-MM-dd")
+                    registration.RegisteredAt.ToString("yyyy-MM-dd"),
+                    course.InstructorsText
                 );
             })
             .ToList();
@@ -442,7 +646,10 @@ public sealed class QuorumGateway : IQuorumGateway
                 student.MatricNumber,
                 student.FullName,
                 student.Username,
-                courseCode
+                courseCode,
+                string.IsNullOrWhiteSpace(student.Department) ? "—" : student.Department,
+                string.IsNullOrWhiteSpace(student.Level) ? "—" : student.Level,
+                string.IsNullOrWhiteSpace(student.Email) ? "—" : student.Email
             ))
             .ToList();
     }

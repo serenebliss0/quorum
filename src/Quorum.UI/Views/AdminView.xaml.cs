@@ -1,6 +1,7 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using Microsoft.Win32;
 using Quorum.Data.Models;
 using Quorum.Logic.Services;
 using Quorum.UI.Services;
@@ -13,6 +14,7 @@ public partial class AdminView : UserControl, IResponsiveView
     private readonly User _currentUser;
     private readonly Action _onLogout;
     private readonly Action<string> _onInstitutionUpdated;
+    private readonly List<NavItemEntry> _navItems;
     private bool _isWindowCompact;
     private bool _isUserCollapsed;
 
@@ -27,7 +29,21 @@ public partial class AdminView : UserControl, IResponsiveView
         _currentUser = currentUser;
         _onLogout = onLogout;
         _onInstitutionUpdated = onInstitutionUpdated;
+
+        _navItems =
+        [
+            new NavItemEntry(CoursesNavBtn, CoursesIndicator, CoursesIcon, CoursesNavLabel, CoursesPage),
+            new NavItemEntry(CreateCourseNavBtn, CreateCourseIndicator, CreateCourseIcon, CreateCourseNavLabel, CreateCoursePage),
+            new NavItemEntry(EnrolmentsNavBtn, EnrolmentsIndicator, EnrolmentsIcon, EnrolmentsNavLabel, EnrolmentsPage),
+            new NavItemEntry(TeachersNavBtn, TeachersIndicator, TeachersIcon, TeachersNavLabel, TeachersPage),
+            new NavItemEntry(StudentsNavBtn, StudentsIndicator, StudentsIcon, StudentsNavLabel, StudentsPage),
+            new NavItemEntry(PolicyNavBtn, PolicyIndicator, PolicyIcon, PolicyNavLabel, PolicyPage),
+            new NavItemEntry(ProfileNavBtn, ProfileIndicator, ProfileIcon, ProfileNavLabel, ProfilePage)
+        ];
+
+        ProfilePage.Bind(_gateway, _currentUser, OnProfileSaved);
         LoadData();
+        SelectPage(0, "All Courses");
     }
 
     public void SetCompactMode(bool isCompact)
@@ -37,63 +53,31 @@ public partial class AdminView : UserControl, IResponsiveView
 
         if (isCompact)
         {
-            CreateGap1.Width = new GridLength(0);
-            CreateColTitle.Width = new GridLength(0);
-            CreateGap2.Width = new GridLength(0);
-            CreateColCap.Width = new GridLength(0);
-            CreateGap3.Width = new GridLength(0);
-            CreateColMin.Width = new GridLength(0);
-            Grid.SetRow(CreateTitleField, 1);
-            Grid.SetColumn(CreateTitleField, 0);
-            CreateTitleField.Margin = new Thickness(0, 8, 0, 0);
-            Grid.SetRow(CreateCapacityField, 2);
-            Grid.SetColumn(CreateCapacityField, 0);
-            CreateCapacityField.Margin = new Thickness(0, 8, 0, 0);
-            Grid.SetRow(CreateMinToRunField, 3);
-            Grid.SetColumn(CreateMinToRunField, 0);
-            CreateMinToRunField.Margin = new Thickness(0, 8, 0, 0);
-
-            SplitColGap.Width = new GridLength(0);
-            SplitColRight.Width = new GridLength(0);
-            Grid.SetRow(PolicyCard, 1);
-            Grid.SetColumn(PolicyCard, 0);
-            PolicyCard.Margin = new Thickness(0, 14, 0, 0);
-
             TeacherSplitGap.Width = new GridLength(0);
             TeacherSplitRight.Width = new GridLength(0);
             Grid.SetRow(TeacherListPanel, 1);
             Grid.SetColumn(TeacherListPanel, 0);
             TeacherListPanel.Margin = new Thickness(0, 14, 0, 0);
+
+            StudentSplitGap.Width = new GridLength(0);
+            StudentSplitRight.Width = new GridLength(0);
+            Grid.SetRow(StudentListPanel, 1);
+            Grid.SetColumn(StudentListPanel, 0);
+            StudentListPanel.Margin = new Thickness(0, 14, 0, 0);
         }
         else
         {
-            CreateGap1.Width = new GridLength(10);
-            CreateColTitle.Width = new GridLength(2, GridUnitType.Star);
-            CreateGap2.Width = new GridLength(10);
-            CreateColCap.Width = new GridLength(0.9, GridUnitType.Star);
-            CreateGap3.Width = new GridLength(10);
-            CreateColMin.Width = new GridLength(0.9, GridUnitType.Star);
-            Grid.SetRow(CreateTitleField, 0);
-            Grid.SetColumn(CreateTitleField, 2);
-            CreateTitleField.Margin = new Thickness(0);
-            Grid.SetRow(CreateCapacityField, 0);
-            Grid.SetColumn(CreateCapacityField, 4);
-            CreateCapacityField.Margin = new Thickness(0);
-            Grid.SetRow(CreateMinToRunField, 0);
-            Grid.SetColumn(CreateMinToRunField, 6);
-            CreateMinToRunField.Margin = new Thickness(0);
-
-            SplitColGap.Width = new GridLength(14);
-            SplitColRight.Width = new GridLength(1, GridUnitType.Star);
-            Grid.SetRow(PolicyCard, 0);
-            Grid.SetColumn(PolicyCard, 2);
-            PolicyCard.Margin = new Thickness(0);
-
             TeacherSplitGap.Width = new GridLength(16);
-            TeacherSplitRight.Width = new GridLength(1.2, GridUnitType.Star);
+            TeacherSplitRight.Width = new GridLength(1.3, GridUnitType.Star);
             Grid.SetRow(TeacherListPanel, 0);
             Grid.SetColumn(TeacherListPanel, 2);
             TeacherListPanel.Margin = new Thickness(0);
+
+            StudentSplitGap.Width = new GridLength(16);
+            StudentSplitRight.Width = new GridLength(1.35, GridUnitType.Star);
+            Grid.SetRow(StudentListPanel, 0);
+            Grid.SetColumn(StudentListPanel, 2);
+            StudentListPanel.Margin = new Thickness(0);
         }
     }
 
@@ -106,36 +90,68 @@ public partial class AdminView : UserControl, IResponsiveView
     private void ApplyRailState()
     {
         bool collapsed = _isWindowCompact || _isUserCollapsed;
-        NavColumn.Width = new GridLength(collapsed ? 56 : 220);
-        Visibility labelVis = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        CollapseNavLabel.Visibility = labelVis;
-        CoursesNavLabel.Visibility = labelVis;
-        EnrolmentsNavLabel.Visibility = labelVis;
-        TeachersNavLabel.Visibility = labelVis;
-        PolicyNavLabel.Visibility = labelVis;
-        LogoutLabel.Visibility = labelVis;
+        NavRailHelper.ApplyRailState(
+            NavColumn,
+            RailGrid,
+            collapsed,
+            ToggleNavBtn,
+            ToggleNavIcon,
+            CollapseNavLabel,
+            _navItems,
+            LogoutBtn,
+            LogoutIcon,
+            LogoutLabel);
     }
 
     private void LoadData()
     {
+        string email = string.IsNullOrWhiteSpace(_currentUser.Email) ? "No email set" : _currentUser.Email;
+        AdminIdentityText.Text = $"Administrator · {_currentUser.FullName} · {email}";
+
         List<CourseDisplayItem> courses = _gateway.BrowseCourses();
         AllCoursesGrid.ItemsSource = courses;
         CourseFilterCombo.ItemsSource = courses;
+        CoTeacherCourseCombo.ItemsSource = courses;
 
         if (courses.Count > 0)
         {
             AllCoursesGrid.SelectedIndex = 0;
             CourseFilterCombo.SelectedIndex = 0;
+            CoTeacherCourseCombo.SelectedIndex = 0;
         }
 
         InstitutionNameBox.Text = _gateway.GetInstitutionName();
-        TeachersGrid.ItemsSource = _gateway.GetTeachers(_currentUser);
+        List<TeacherDisplayItem> teachers = _gateway.GetTeachers(_currentUser);
+        TeachersGrid.ItemsSource = teachers;
+        CoTeacherPickerCombo.ItemsSource = teachers;
+        if (teachers.Count > 0 && CoTeacherPickerCombo.SelectedItem is null)
+            CoTeacherPickerCombo.SelectedIndex = 0;
+
+        StudentsGrid.ItemsSource = _gateway.GetStudents(_currentUser);
 
         AcademicPolicy policy = _gateway.GetPolicy();
         MinCreditsBox.Text = policy.MinCredits.ToString();
         MaxCreditsBox.Text = policy.MaxCredits.ToString();
         RegistrationStartPicker.SelectedDate = policy.RegistrationStart;
         RegistrationEndPicker.SelectedDate = policy.RegistrationEnd;
+        AllowedEmailDomainBox.Text = policy.AllowedEmailDomain;
+        DepartmentsBox.Text = string.Join(", ", policy.Departments);
+        LevelsBox.Text = string.Join(", ", policy.Levels);
+
+        TeacherDepartmentCombo.ItemsSource = policy.Departments;
+        if (TeacherDepartmentCombo.Items.Count > 0) TeacherDepartmentCombo.SelectedIndex = 0;
+
+        StudentDepartmentCombo.ItemsSource = policy.Departments;
+        if (StudentDepartmentCombo.Items.Count > 0) StudentDepartmentCombo.SelectedIndex = 0;
+
+        StudentLevelCombo.ItemsSource = policy.Levels;
+        if (StudentLevelCombo.Items.Count > 0) StudentLevelCombo.SelectedIndex = 0;
+
+        AdminCourseDepartmentCombo.ItemsSource = new[] { "All Departments" }.Concat(policy.Departments).ToList();
+        AdminCourseDepartmentCombo.SelectedIndex = 0;
+
+        AdminCourseLevelCombo.ItemsSource = new[] { "All Levels" }.Concat(policy.Levels).ToList();
+        AdminCourseLevelCombo.SelectedIndex = 0;
     }
 
     private void OnCourseRowSelected(object sender, SelectionChangedEventArgs e)
@@ -184,7 +200,9 @@ public partial class AdminView : UserControl, IResponsiveView
             AdminCourseCodeBox.Text,
             AdminCourseTitleBox.Text,
             capacity,
-            minToRun);
+            minToRun,
+            AdminCourseDepartmentCombo.SelectedItem as string ?? string.Empty,
+            AdminCourseLevelCombo.SelectedItem as string ?? string.Empty);
 
         ShowResult(result);
         if (result.IsSuccess)
@@ -213,16 +231,33 @@ public partial class AdminView : UserControl, IResponsiveView
             _currentUser,
             TeacherFullNameBox.Text,
             TeacherUsernameBox.Text,
-            TeacherPasswordBox.Password);
+            TeacherPasswordBox.Password,
+            TeacherEmailBox.Text,
+            TeacherDepartmentCombo.SelectedItem as string ?? string.Empty);
 
         ShowResult(result);
         if (result.IsSuccess)
         {
             TeacherFullNameBox.Clear();
             TeacherUsernameBox.Clear();
+            TeacherEmailBox.Clear();
             TeacherPasswordBox.Clear();
-            TeachersGrid.ItemsSource = _gateway.GetTeachers(_currentUser);
+            LoadData();
         }
+    }
+
+    private void OnAssignCoTeacherClick(object sender, RoutedEventArgs e)
+    {
+        if (CoTeacherCourseCombo.SelectedItem is not CourseDisplayItem course ||
+            CoTeacherPickerCombo.SelectedItem is not TeacherDisplayItem teacher)
+        {
+            ShowResult(OperationResult.Failure("Select a course and a teacher first."));
+            return;
+        }
+
+        OperationResult result = _gateway.AssignCoTeacher(_currentUser, course.Code, teacher.Id);
+        ShowResult(result);
+        if (result.IsSuccess) LoadData();
     }
 
     private void OnSavePolicyClick(object sender, RoutedEventArgs e)
@@ -242,10 +277,64 @@ public partial class AdminView : UserControl, IResponsiveView
             MaxCredits = maxCredits,
             RegistrationStart = RegistrationStartPicker.SelectedDate.Value,
             RegistrationEnd = RegistrationEndPicker.SelectedDate.Value,
+            AllowedEmailDomain = AllowedEmailDomainBox.Text,
+            Departments = DepartmentsBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+            Levels = LevelsBox.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
         };
 
         OperationResult result = _gateway.SavePolicy(_currentUser, policy);
         ShowResult(result);
+        if (result.IsSuccess)
+        {
+            LoadData();
+            ProfilePage.Bind(_gateway, _currentUser, OnProfileSaved);
+        }
+    }
+
+    private void OnAddStudentClick(object sender, RoutedEventArgs e)
+    {
+        OperationResult result = _gateway.AddStudentByAdmin(
+            _currentUser,
+            StudentFullNameBox.Text,
+            StudentUsernameBox.Text,
+            StudentPasswordBox.Password,
+            StudentMatricBox.Text,
+            StudentEmailBox.Text,
+            StudentDepartmentCombo.SelectedItem as string ?? string.Empty,
+            StudentLevelCombo.SelectedItem as string ?? string.Empty);
+
+        ShowResult(result);
+        if (result.IsSuccess)
+        {
+            StudentFullNameBox.Clear();
+            StudentUsernameBox.Clear();
+            StudentMatricBox.Clear();
+            StudentEmailBox.Clear();
+            StudentPasswordBox.Clear();
+            LoadData();
+        }
+    }
+
+    private void OnImportStudentsCsvClick(object sender, RoutedEventArgs e)
+    {
+        OpenFileDialog dialog = new()
+        {
+            Title = "Import Students CSV",
+            Filter = "CSV Files (*.csv)|*.csv|All Files (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog() != true) return;
+
+        string csvContent = File.ReadAllText(dialog.FileName);
+        OperationResult result = _gateway.ImportStudentsFromCsv(_currentUser, csvContent);
+        ShowResult(result);
+        if (result.IsSuccess) LoadData();
+    }
+
+    private void OnProfileSaved(OperationResult result)
+    {
+        ShowResult(result);
+        LoadData();
     }
 
     private void ShowResult(OperationResult result)
@@ -254,47 +343,19 @@ public partial class AdminView : UserControl, IResponsiveView
         StatusBanner.Visibility = Visibility.Visible;
     }
 
-    private void OnSelectCoursesNav(object sender, RoutedEventArgs e)
+    private void SelectPage(int index, string title)
     {
-        SetActiveNav(0);
-        AllCoursesCard.BringIntoView();
+        PageHeadingText.Text = title;
+        NavRailHelper.SelectPage(this, index, _navItems, WorkspaceScroll);
     }
 
-    private void OnSelectEnrolmentsNav(object sender, RoutedEventArgs e)
-    {
-        SetActiveNav(1);
-        AllEnrolmentsCard.BringIntoView();
-    }
-
-    private void OnSelectTeachersNav(object sender, RoutedEventArgs e)
-    {
-        SetActiveNav(2);
-        TeachersCard.BringIntoView();
-    }
-
-    private void OnSelectPolicyNav(object sender, RoutedEventArgs e)
-    {
-        SetActiveNav(3);
-        PolicyCard.BringIntoView();
-    }
-
-    private void SetActiveNav(int index)
-    {
-        Brush surface = TryFindResource("BgSurfaceBrush") as Brush ?? Brushes.Transparent;
-        Brush accent = TryFindResource("AccentPrimaryBrush") as Brush ?? Brushes.DodgerBlue;
-
-        CoursesNavBtn.Background = index == 0 ? surface : Brushes.Transparent;
-        CoursesIndicator.Background = index == 0 ? accent : Brushes.Transparent;
-
-        EnrolmentsNavBtn.Background = index == 1 ? surface : Brushes.Transparent;
-        EnrolmentsIndicator.Background = index == 1 ? accent : Brushes.Transparent;
-
-        TeachersNavBtn.Background = index == 2 ? surface : Brushes.Transparent;
-        TeachersIndicator.Background = index == 2 ? accent : Brushes.Transparent;
-
-        PolicyNavBtn.Background = index == 3 ? surface : Brushes.Transparent;
-        PolicyIndicator.Background = index == 3 ? accent : Brushes.Transparent;
-    }
+    private void OnSelectCoursesNav(object sender, RoutedEventArgs e) => SelectPage(0, "All Courses");
+    private void OnSelectCreateCourseNav(object sender, RoutedEventArgs e) => SelectPage(1, "Create Course");
+    private void OnSelectEnrolmentsNav(object sender, RoutedEventArgs e) => SelectPage(2, "All Enrolments");
+    private void OnSelectTeachersNav(object sender, RoutedEventArgs e) => SelectPage(3, "Teachers & Faculty");
+    private void OnSelectStudentsNav(object sender, RoutedEventArgs e) => SelectPage(4, "Students & CSV Import");
+    private void OnSelectPolicyNav(object sender, RoutedEventArgs e) => SelectPage(5, "Settings & Policy");
+    private void OnSelectProfileNav(object sender, RoutedEventArgs e) => SelectPage(6, "My Profile");
 
     private void OnLogoutClick(object sender, RoutedEventArgs e) => _onLogout();
 }

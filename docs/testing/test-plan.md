@@ -16,13 +16,14 @@ The plan covers unit, integration, system and acceptance testing. Test cases are
 
 Testing covers:
 
-- Student and Teacher account registration and login.
-- Course browsing and course creation.
-- Student course registration and all rejection branches.
+- Student and Teacher account registration (with email, department, and level validation) and login.
+- User profile updates and profile photo persistence.
+- Course browsing and course creation (with department and level eligibility).
+- Student course registration and all rejection branches (including department and level restrictions).
 - Registered-course viewing and course dropping.
 - Course status derivation.
-- Teacher ownership and Administrator authorisation.
-- Administrator course-credit editing and AcademicPolicy saving.
+- Teacher ownership, co-teacher assignment/visibility, and Administrator authorisation.
+- Administrator course-credit editing, AcademicPolicy saving (including allowed email domain, departments, and levels), and student CSV import.
 - Validation of credit values and policy bounds.
 - JSON data persistence.
 - Password hashing and password verification.
@@ -92,6 +93,12 @@ Unless a case states otherwise, tests must use isolated test data and restore th
 | TC-UNIT-036 | Unit | FR-03 | Login using a known username and an incorrect password. | Authentication fails; no authenticated User is returned. | | |
 | TC-UNIT-037 | Unit | FR-03 | Login using a known username and its correct password. | Authentication succeeds and returns the matching User with the correct role. | | |
 | TC-UNIT-038 | Unit | FR-03, NFR-SEC-01, NFR-SEC-02 | Register a user with a password; inspect the created user record. | PasswordHash and Salt are stored; plaintext password is not stored. | | |
+| TC-UNIT-039 | Unit | FR-01, FR-02, FR-19 | Register Student or Teacher missing email or specifying an unconfigured Department or Level. | Account creation fails cleanly without adding a user. | | |
+| TC-UNIT-040 | Unit | FR-01, FR-02, FR-19 | Configure `AllowedEmailDomain` (`pau.edu.ng`); attempt sign-up and profile update with a non-institutional email vs `@pau.edu.ng`. | Foreign-domain email is rejected; matching domain succeeds. | | |
+| TC-UNIT-041 | Unit | FR-05 | Year 1 CS student attempts registration into a Mechanical Engineering course and a Year 2 CS course, then into matching Year 1 CS and unrestricted courses. | Wrong-department and wrong-level registrations fail with descriptive reason; matching and unrestricted courses succeed. | | |
+| TC-UNIT-042 | Unit | FR-21 | Call `UpdateUserProfile` with valid updated name, email, department, level, matric number, and photo path vs duplicate matric or invalid email. | Valid updates mutate and save record; invalid email or duplicate matric fails cleanly. | | |
+| TC-UNIT-043 | Unit | FR-22, FR-15 | Lead teacher assigns co-teacher via `AssignCoTeacher`; unrelated teacher attempts assignment; co-teacher calls `GetTeacherCourses` and `GetCourseEnrolments`. | Lead/Admin assignment succeeds; unrelated teacher is rejected; co-teacher sees course and enrolled students. | | |
+| TC-UNIT-044 | Unit | FR-23 | Administrator imports CSV containing valid rows, quoted fields, optional blank password, duplicate row, and invalid-domain row; non-Admin attempts import. | Non-Admin rejected; valid rows import cleanly (blank password falls back to MatricNumber) while invalid/duplicate rows are skipped. | | |
 | TC-INT-001 | Integration | FR-01, FR-02, NFR-REL-01 | Register Student and Teacher accounts through AuthService using JsonDataStore; reload users. | Both user records are present after reload with their correct roles and stored password hash/salt fields. | | |
 | TC-INT-002 | Integration | FR-13, FR-14, NFR-REL-01 | Create a course through CourseService using JsonDataStore; reload courses. | Course persists with supplied details, acting TeacherId and default Credits = 3. | | |
 | TC-INT-003 | Integration | FR-05, FR-06, NFR-REL-01 | Successfully register a Student using RegistrationService and JsonDataStore; reload registrations. | The new registration is present exactly once with the expected StudentId, CourseCode and RegisteredAt. | | |
@@ -100,6 +107,8 @@ Unless a case states otherwise, tests must use isolated test data and restore th
 | TC-INT-006 | Integration | FR-11, FR-15, FR-18 | Persist users, courses and registrations; invoke student-registration and course-enrolment retrieval operations. | Services load the persisted records and return the correct registrations or enrolled Students. | | |
 | TC-INT-007 | Integration | NFR-REL-02 | Attempt a duplicate, closed-period, full-course or MaxCredits-rejected registration using JsonDataStore. Reload registrations after each attempt. | Rejected operation creates no registration record; persisted registration data is unchanged. | | |
 | TC-INT-008 | Integration | FR-17, FR-19 | Save valid course-credit and policy changes; reload data and evaluate a later registration using the updated values. | Updated settings persist and are used for future registration validation; existing registration records are not re-checked or rewritten. | | |
+| TC-INT-009 | Integration | FR-01, FR-21 | Register Student with metadata, call `UpdateUserProfile` with photo path, reload via `JsonDataStore`. | All user metadata (`MatricNumber`, `Email`, `Department`, `Level`, `ProfilePhotoPath`) persists identically across reload. | | |
+| TC-INT-010 | Integration | FR-22, FR-23 | Assign co-teacher and import student CSV via `JsonDataStore`, reload store and verify login + co-teacher course access. | Imported students log in with hashed passwords and co-teacher retains access across reload. | | |
 | TC-SYS-001 | System | FR-01, FR-03 | Through WPF, create a Student account and log in with the same correct credentials. | Account is created, login succeeds and Student functionality is available. | | |
 | TC-SYS-002 | System | FR-02, FR-03 | Through WPF, create a Teacher account and log in with the same correct credentials. | Account is created, login succeeds and Teacher functionality is available. | | |
 | TC-SYS-003 | System | FR-03 | Log in with an incorrect password. | Login is rejected and protected functionality is not opened. | | |
@@ -121,6 +130,10 @@ Unless a case states otherwise, tests must use isolated test data and restore th
 | TC-SYS-019 | System | FR-19 | Administrator attempts to save a policy with invalid credit bounds or date order. | Policy is rejected, an error is displayed and the previous saved policy remains unchanged. | | |
 | TC-SYS-020 | System | FR-20 | Change course enrolment through registration and dropping so counts cross MinToRun and Capacity boundaries. | Displayed status is recalculated dynamically using Full precedence, then Running, then Open. | | |
 | TC-SYS-021 | System | NFR-REL-01 | Create or update a user, course, registration and policy; close and restart the application. | All successfully saved data remains available after restart. | | |
+| TC-SYS-022 | System | FR-01, FR-02, FR-19 | Admin customises `Departments`, `Levels`, and `AllowedEmailDomain` in Settings & Policy, then opens Auth Sign Up. | Dropdowns reflect custom departments/levels immediately and foreign emails are blocked on sign-up. | | |
+| TC-SYS-023 | System | FR-21 | Navigate via collapsed (`64 px`) and expanded sidebar to `My Profile`, upload a profile photo, and save metadata. | Sidebar icons render unclipped, clicking nav switches pages cleanly, and avatar + updated details persist after restart. | | |
+| TC-SYS-024 | System | FR-22 | Teacher assigns another Teacher as co-teacher on `Course Teachers` and signs in as that co-teacher. | Co-teacher sees the shared course under `My Courses`, fellow teachers on `Course Teachers`, and students on `Enrolments`. | | |
+| TC-SYS-025 | System | FR-23 | Admin opens `Students`, imports a sample CSV roster, and reloads `Registered Students`. | Imported students appear immediately and persist after restart. | | |
 | TC-ACC-001 | Acceptance | FR-01, FR-03, FR-04, FR-05, FR-11, FR-12 | Student completes account creation, login, course browsing, valid registration, registration viewing and course dropping. | All Student capabilities defined in the context are available and operate according to the business rules. | | |
 | TC-ACC-002 | Acceptance | FR-02, FR-03, FR-13, FR-14, FR-15 | Teacher completes account creation, login, course creation and viewing enrolments in an owned course. | All Teacher capabilities defined in the context are available; new course ownership and default credits are correct. | | |
 | TC-ACC-003 | Acceptance | FR-03, FR-04, FR-16, FR-17, FR-18, FR-19 | Provisioned Administrator logs in, browses courses, edits course credits, views enrolments across courses and saves AcademicPolicy. | All Administrator capabilities defined in the context are available; only Administrator-authorised changes succeed. | | |
