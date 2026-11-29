@@ -13,4 +13,6 @@ public class Course
     public int MinToRun { get; set; }
 
     public string TeacherId { get; set; } = string.Empty;
+
+    public List<string> CoTeacherIds { get; set; } = [];
 }
