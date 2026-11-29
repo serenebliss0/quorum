@@ -62,7 +62,7 @@ tests/
 
 ## Team and evidence
 
-See [the shared project context](docs/QUORUM-CONTEXT.md) and [team roles](docs/planning/team-roles.md). Proposed roles must be confirmed by the group. Record genuine contributions with links to commits, issues, diagrams, tests and report sections. Each member must be able to explain the work they submit.
+See [the shared project context](docs/QUORUM-CONTEXT.md) and [team roles](docs/planning/team-roles.md).
 
 ## Definition of done
 
