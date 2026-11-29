@@ -9,7 +9,7 @@
 - **Storage:** Local JSON file by default. Supabase is optional only if time allows.
 - **Repository:** https://github.com/serenebliss0/quorum
 - **Deadline:** 4 December 2026.
-- **Process model:** Incremental, 3 increments plus an optional fourth.
+- **Process model:** Incremental, 4 increments implemented (plus optional Increment 5 web/cloud stretch).
 - **Goal:** Keep the system simple. Prioritise a working, well-documented, compilable application over extra features.
 
 ## 2. Team and proposed roles
@@ -41,24 +41,30 @@ All C# must compile and run without errors. Links must be publicly viewable.
 ## 4. Scope
 
 ### Students can
-- Create an account and log in.
-- Browse courses.
-- Register for a course.
+- Create an account (with required email, matriculation number, configured department and configured academic level) and log in.
+- Manage their profile details and profile photo.
+- Browse courses (including department, level/year, and assigned instructors).
+- Register for eligible courses (matching course department and level unless unrestricted).
 - View their registered courses.
 - Drop a course.
 
 ### Teachers can
-- Create an account and log in.
-- Create courses, including capacity and minimum-to-run values.
-- View students enrolled in their courses.
+- Create an account (with required email and configured department) and log in.
+- Manage their profile details and profile photo.
+- Create courses, including department, level/year, capacity and minimum-to-run values.
+- View courses they lead or co-teach, inspect fellow instructors across courses, and assign co-teachers.
+- View students enrolled in courses they lead or co-teach.
 
 ### Administrators can
-- Log in (provisioned account).
-- Browse all courses and create courses.
+- Log in (provisioned account) and manage their profile and photo.
+- Browse all courses, create courses, and edit individual course credit values.
 - View students enrolled across all courses.
-- Configure minimum and maximum credit limits, individual course credit values, registration periods, academic policies and system settings.
+- Add teachers and students individually, import student rosters via CSV, and assign co-teachers to courses.
+- Configure minimum and maximum credit limits, registration periods, optional allowed email domain, allowed departments, allowed academic levels/years, and institution settings.
 
 ### Business rules
+- Sign-up and provisioning require a valid email (matching `AllowedEmailDomain` when configured), a configured department, and (for students) a configured level.
+- A student cannot register for a course restricted to a different department or academic level unless unrestricted (`All Departments` / `All Levels`).
 - A student cannot register for the same course twice.
 - A student cannot register for a course when enrolled count is greater than or equal to capacity.
 - Registrations must respect the configured credit limits and active registration period.
@@ -66,9 +72,8 @@ All C# must compile and run without errors. Links must be publicly viewable.
 - Course statuses are **Open**, **Running**, and **Full**. Full takes precedence when enrolled count reaches capacity; otherwise Running applies when the minimum-to-run threshold has been met; otherwise the status is Open.
 
 ### Stretch / future features (do not promise these in the SRS)
-- Teachers viewing other teachers in a course.
-- Supabase storage.
-- External APIs and event-driven integrations (future possibilities outside the current MVP).
+- Supabase storage and Blazor cross-platform web portal (future work outside the current WPF MVP).
+- External APIs, SMTP email verification, and event-driven integrations.
 
 Do not add features beyond this scope without an explicit team decision.
 
@@ -90,16 +95,16 @@ The test project is separate from the three application layers. Supabase, if imp
 ### Security
 - Never commit API keys or secrets. Keep them out of the repository.
 
-## 6. Draft data contract
+## 6. Data contract
 
 Update this contract when the team approves a change.
 
-- **User:** Id, FullName, Username, PasswordHash, Salt, Role.
-- **Student : User:** MatricNumber.
-- **Course:** Code, Title, Credits, Capacity, MinToRun, TeacherId.
+- **User:** Id, FullName, Username, PasswordHash, Salt, Role, Email, Department, ProfilePhotoPath.
+- **Student : User:** MatricNumber, Level.
+- **Course:** Code, Title, Credits, Capacity, MinToRun, Department, Level, TeacherId, CoTeacherIds.
 - **Registration:** StudentId, CourseCode, RegisteredAt.
-- **AcademicPolicy:** MinCredits, MaxCredits, RegistrationStart, RegistrationEnd, PolicySettings (draft; final fields to be confirmed in code).
-- **IDataStore:** load and save users, courses, registrations and academic policies/settings.
+- **AcademicPolicy:** MinCredits, MaxCredits, RegistrationStart, RegistrationEnd, AllowedEmailDomain, Departments, Levels.
+- **IDataStore:** load and save users, courses, registrations and academic policy (`institution.json` persists InstitutionName).
 
 Keep the model simple and consistent with the three-layer structure. Do not silently add fields or entities.
 
@@ -121,8 +126,9 @@ Keep the model simple and consistent with the three-layer structure. Do not sile
 |---|---|---|
 | 1 | Models, JSON storage, sign-up and login | By 24 November |
 | 2 | Course creation, student registration, duplicate/full/quorum rules | By 28 November |
-| 3 | Teacher view, validation, polish and unit tests | By 30 November |
-| 4 (optional) | Supabase implementation | Only if ahead |
+| 3 | Teacher view, Admin course creation, validation, polish and tests | By 29 November |
+| 4 | Multi-page WPF overhaul, profiles/photos, co-teachers, CSV import, domain & dept/level eligibility | By 30 November |
+| 5 (future/optional) | Cross-platform Blazor/Supabase implementation | Future work |
 
 Then complete system and acceptance testing on 1 December, video and PDF on 2–3 December, and submit on 4 December. No new features after 30 November.
 

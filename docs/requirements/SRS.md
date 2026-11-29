@@ -19,9 +19,9 @@ The application uses local JSON storage by default. Supabase and external integr
 
 ### 1.3 User Classes
 
-- **Student:** Creates an account, logs in, browses courses, registers for courses, views registrations and drops courses.
-- **Teacher:** Creates an account, logs in, creates courses with capacity and minimum-to-run values, and views enrolments for their own courses.
-- **Administrator:** Uses a provisioned account, logs in, browses courses, creates courses, edits course credit values, views enrolments across all courses and configures academic policy.
+- **Student:** Creates an account (with email, matriculation number, configured department and configured level/year), manages profile/photo, browses courses, registers for eligible courses, views registrations and drops courses.
+- **Teacher:** Creates an account (with email and configured department), manages profile/photo, creates courses with department/level scope, capacity and minimum-to-run values, assigns or views co-teachers, and views enrolments for courses they lead or co-teach.
+- **Administrator:** Uses a provisioned account, manages profile/photo, browses courses, creates courses, edits course credit values, views enrolments across all courses, provisions teachers and students (individually or via CSV), assigns co-teachers, and configures academic policy (`MinCredits`, `MaxCredits`, `RegistrationStart`, `RegistrationEnd`, `AllowedEmailDomain`, `Departments`, and `Levels`).
 
 ## 2. Functional Requirements
 
@@ -43,23 +43,28 @@ The following requirements are derived from Section 4 of the shared context and 
 | FR-12 | Student | The system shall allow a Student to drop a course. | Drop Course | Must |
 | FR-13 | Teacher, Administrator | The system shall allow a Teacher or Administrator to create a course by supplying its code, title, capacity and minimum-to-run value. | Create Course | Must |
 | FR-14 | Teacher, Administrator | The system shall assign the creating user's ID as the course's TeacherId and set a newly created course's credit value to 3. | Create Course | Must |
-| FR-15 | Teacher | The system shall allow a Teacher to view the students enrolled in courses created by that Teacher. | View Own Course Enrolments | Must |
+| FR-15 | Teacher | The system shall allow a Teacher to view the students enrolled in courses created or co-taught by that Teacher. | View Own Course Enrolments | Must |
 | FR-16 | Administrator | The system shall allow an Administrator to browse courses. | Browse Courses | Must |
 | FR-17 | Administrator | The system shall allow an Administrator to edit the credit value of an existing course. | Edit Course Credits | Must |
 | FR-18 | Administrator | The system shall allow an Administrator to view students enrolled across all courses. | View All Course Enrolments | Must |
 | FR-19 | Administrator | The system shall allow an Administrator to configure credit limits, registration start and end dates, an optional institutional email domain, and allowed Departments and Academic Levels/Years in AcademicPolicy, as well as import student rosters via CSV. | Configure Academic Policy | Must |
 | FR-20 | System | The system shall determine course status from current enrolments: Full when enrolment is greater than or equal to Capacity; otherwise Running when enrolment is greater than or equal to MinToRun; otherwise Open. | Browse Courses / Register for Course | Must |
+| FR-21 | Student, Teacher, Administrator | The system shall allow an authenticated user to view and update their profile details (full name, email, department, and student matriculation number/level) and upload or remove a profile photo. | Manage User Profile | Must |
+| FR-22 | Teacher, Administrator | The system shall allow a Teacher (for owned/co-taught courses) or Administrator to assign fellow Teachers as co-teachers on a course and allow Teachers to inspect all instructors assigned across courses. | View & Assign Course Teachers | Must |
+| FR-23 | Administrator | The system shall allow an Administrator to provision Student and Teacher accounts directly or bulk-import Student rosters from a CSV file while validating email domain, configured department/level, and uniqueness rules. | Provision Users / Import Students CSV | Must |
 
 ### 2.1 Functional Rules and Validation
 
+- Account sign-up and provisioning require a valid email address (matching `AcademicPolicy.AllowedEmailDomain` when configured), a configured `Department`, and (for Students) a configured `Level`.
+- A Student cannot register for a course restricted to a different `Department` or `Level` unless the course is unrestricted (`All Departments` / `All Levels`).
 - A Student cannot register for the same course twice.
 - A Student cannot register when enrolled count is greater than or equal to course Capacity.
 - Registration is blocked when the registration period is closed.
 - Registration is blocked when adding the course would cause the Student's total credits to exceed MaxCredits.
 - MinCredits is advisory after registration. If the Student's total registered credits are below MinCredits, the interface shows a warning; it does not reject the registration.
 - Course credit values must be whole numbers from 1 through 6, inclusive. The course must exist before its credit value can be changed.
-- A new course starts with 3 credits. Only an Administrator may change course credits.
-- AcademicPolicy is valid only when MinCredits is at least 0, MaxCredits is greater than or equal to MinCredits, and RegistrationEnd is later than RegistrationStart.
+- A new course starts with 3 credits. Teachers and Administrators may create courses, while only an Administrator may change course credits.
+- AcademicPolicy is valid only when MinCredits is at least 0, MaxCredits is greater than or equal to MinCredits, RegistrationEnd is later than RegistrationStart, `Departments` and `Levels` each contain at least one value, and `AllowedEmailDomain` (if set) is a valid domain.
 - Updates to course credits and AcademicPolicy apply to future registrations only. Existing registrations are not re-checked.
 - Course status precedence is Full, then Running, then Open.
 
@@ -87,17 +92,18 @@ The statements below are measurable MVP quality requirements. They do not introd
 
 **Primary actor:** Student
 
-**Preconditions:** The Student is authenticated; the registration period is open; the selected course exists, has an available seat, is not already registered by the Student, and adding its credits will not exceed MaxCredits.
+**Preconditions:** The Student is authenticated; the registration period is open; the selected course exists, matches the Student's Department and Level (or is unrestricted), has an available seat, is not already registered by the Student, and adding its credits will not exceed MaxCredits.
 
 **Main flow:**
 1. The Student selects a course and requests registration.
-2. The system checks the registration period.
-3. The system checks for an existing registration.
-4. The system checks course capacity.
-5. The system checks the Student's resulting credit total against MaxCredits.
-6. The system creates and saves the registration.
-7. The system derives the course status.
-8. The system confirms registration and displays a MinCredits advisory warning when the Student's total is below MinCredits.
+2. The system checks Department and Level eligibility.
+3. The system checks the registration period.
+4. The system checks for an existing registration.
+5. The system checks course capacity.
+6. The system checks the Student's resulting credit total against MaxCredits.
+7. The system creates and saves the registration.
+8. The system derives the course status.
+9. The system confirms registration and displays a MinCredits advisory warning when the Student's total is below MinCredits.
 
 **Postcondition:** The registration is persisted.
 
@@ -107,7 +113,7 @@ The statements below are measurable MVP quality requirements. They do not introd
 
 **Preconditions:** The Student is authenticated and attempts to register for a course.
 
-**Alternative outcomes:** The system rejects the attempt when registration is closed, the Student is already registered for the course, the course is full, or adding the course would exceed MaxCredits. The system displays the corresponding reason and does not save a new registration.
+**Alternative outcomes:** The system rejects the attempt when the course belongs to a different Department or Level, registration is closed, the Student is already registered for the course, the course is full, or adding the course would exceed MaxCredits. The system displays the corresponding reason and does not save a new registration.
 
 **Postcondition:** No new registration is persisted.
 

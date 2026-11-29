@@ -13,34 +13,40 @@ Quorum is a Windows desktop course registration prototype built with C# and WPF.
 ## 2. Scope
 
 ### Student workflows
-- Create an account and log in.
-- Browse courses.
-- Register for a course.
-- View registered courses.
-- Drop a course.
+- Create an account (email, matriculation number, configured department and level) and log in.
+- Update profile details and profile photo.
+- Browse courses with instructor, department, and level visibility.
+- Register for eligible courses (matching department and level unless unrestricted).
+- View registered courses and drop a course.
 
 ### Teacher workflows
-- Create an account and log in.
-- Create a course with capacity and minimum-to-run values.
-- View the students enrolled in courses created by that teacher.
+- Create an account (email and configured department) and log in.
+- Update profile details and profile photo.
+- Create a course with department, level/year, capacity and minimum-to-run values.
+- View courses led or co-taught, inspect other course teachers, and assign co-teachers.
+- View students enrolled in led or co-taught courses.
+
+### Administrator workflows
+- Log in with a provisioned Administrator account and manage profile/photo.
+- Browse all courses, create courses, and update course credit weights (1–6).
+- View student enrolments across all courses.
+- Provision Teachers and Students individually, import Students from CSV, and assign Co-Teachers.
+- Configure AcademicPolicy (credit limits, registration dates, optional allowed email domain, allowed departments, allowed levels/years) and Institution Name.
 
 ### Explicitly excluded from the promised SRS scope
-- Teachers viewing other teachers in a course.
-- Supabase storage (optional stretch only).
-- Email verification and password reset.
+- Supabase cloud database and Blazor cross-platform web portal (deferred future work).
+- Automated SMTP email verification and password reset.
 - Payment, timetable management, university portal integration and approval workflows.
 
 Do not add extra features without an explicit team decision.
 
 ## 3. Business rules
 
-1. A student cannot register for the same course twice.
-2. Registration is rejected when enrolled count is greater than or equal to course capacity.
-3. A course is **Full** when enrolled count is greater than or equal to capacity.
-4. Otherwise, a course is **Running** when enrolled count is greater than or equal to MinToRun.
-5. Otherwise, the course is **Open**.
-
-The order matters: Full takes precedence over Running when both thresholds are reached.
+1. Account registration requires a valid email address (matching any configured `AllowedEmailDomain`), a configured department, and (for students) a configured level/year.
+2. A student cannot register for a course restricted to a different department or academic level unless unrestricted.
+3. A student cannot register for the same course twice.
+4. Registration is rejected when enrolled count is greater than or equal to course capacity, or outside the registration period, or when MaxCredits would be exceeded (MinCredits is advisory).
+5. A course is **Full** when enrolled count is greater than or equal to capacity; otherwise **Running** when enrolled count is greater than or equal to MinToRun; otherwise **Open**.
 
 ## 4. Architecture
 
@@ -57,12 +63,13 @@ The test project is separate from the three application layers. The optional Sup
 
 | Type | Fields |
 |---|---|
-| User | Id, FullName, Username, PasswordHash, Salt, Role |
-| Student : User | MatricNumber |
-| Course | Code, Title, Credits, Capacity, MinToRun, TeacherId |
+| User | Id, FullName, Username, PasswordHash, Salt, Role, Email, Department, ProfilePhotoPath |
+| Student : User | MatricNumber, Level |
+| Course | Code, Title, Credits, Capacity, MinToRun, Department, Level, TeacherId, CoTeacherIds |
 | Registration | StudentId, CourseCode, RegisteredAt |
+| AcademicPolicy | MinCredits, MaxCredits, RegistrationStart, RegistrationEnd, AllowedEmailDomain, Departments, Levels |
 
-IDataStore loads and saves users, courses and registrations. Treat this as the current draft contract; changes require team approval and an update to the shared context.
+IDataStore loads and saves users, courses, registrations and academic policy. Treat this as the active data contract.
 
 ## 6. Accounts and security
 
@@ -101,13 +108,14 @@ The delivery window is short. Prioritise the three increments, integrate frequen
 |---|---|
 | By 24 Nov | Increment 1: models, JSON storage, sign-up and login. |
 | By 28 Nov | Increment 2: course creation, student registration, duplicate/full/quorum rules. |
-| By 30 Nov | Increment 3: teacher enrolment view, validation, polish and unit tests. |
+| By 29 Nov | Increment 3: teacher enrolment view, admin course creation, validation, polish and unit/JSON tests. |
+| By 30 Nov | Increment 4: multi-page WPF overhaul, profiles/photos, co-teachers, CSV import, email domain and dept/level eligibility. |
 | 30 Nov | Feature freeze. No new features after this date. |
 | 1 Dec | System and acceptance testing; record actual outcomes. |
 | 2–3 Dec | Demo video, screenshots, final PDF report and clean-build checks. |
 | 4 Dec | Submission deadline. |
 
-Increment 4 is optional Supabase storage and must not jeopardise the core app.
+Supabase / Web migration is deferred to future work (optional Increment 5) and excluded from the WPF submission.
 
 ## 10. Definition of done
 

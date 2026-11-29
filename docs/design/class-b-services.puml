@@ -6,8 +6,10 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 
 package "Quorum.UI" {
+  interface IQuorumGateway
+  class QuorumGateway
   class WpfViews <<WPF Views>> {
-    +RenderViews() : void
+    +RenderMultiPageViews() : void
   }
 }
 
@@ -19,23 +21,29 @@ package "Quorum.Logic" {
 
   class AuthService {
     -_store : IDataStore
-    +RegisterStudent(fullName, username, password, matricNo) : OperationResult
-    +RegisterTeacher(fullName, username, password) : OperationResult
-    +Login(username, password) : User
+    +RegisterStudent(fullName, username, password, matricNo, email, department, level) : OperationResult
+    +RegisterTeacher(fullName, username, password, email, department) : OperationResult
+    +ImportStudentsFromCsv(actor : User, csvContent, defaultPassword) : OperationResult
+    +UpdateUserProfile(actor : User, fullName, email, department, matricNumber, level, profilePhotoPath) : OperationResult
+    +GetTeachers() : List<User>
+    +GetStudents() : List<Student>
+    +Login(username, password) : User?
   }
 
   class CourseService {
     -_store : IDataStore
-    +CreateCourse(actor : User, code, title, capacity, minToRun) : OperationResult
+    +CreateCourse(actor : User, code, title, capacity, minToRun, department, level) : OperationResult
     +BrowseCourses() : List<Course>
     +GetTeacherCourses(actor : User) : List<Course>
+    +AssignCoTeacher(actor : User, courseCode, teacherId) : OperationResult
+    +GetCourseTeachers(courseCode) : List<User>
     +UpdateCourseCredits(actor : User, courseCode, credits) : OperationResult
     +GetCourseStatus(courseCode) : CourseStatus
   }
 
   note top of CourseService
-    Admin-only and teacher-only operations are enforced
-    here via the actor parameter, not in the UI.
+    Role-based rules (Admin/Teacher/Student) and
+    department/level eligibility are enforced in Logic.
   end note
 
   class RegistrationService {
@@ -67,10 +75,12 @@ package "Quorum.Data" {
   class JsonDataStore
 }
 
-WpfViews ..> AuthService
-WpfViews ..> CourseService
-WpfViews ..> RegistrationService
-WpfViews ..> PolicyService
+WpfViews --> IQuorumGateway
+QuorumGateway ..|> IQuorumGateway
+QuorumGateway --> AuthService
+QuorumGateway --> CourseService
+QuorumGateway --> RegistrationService
+QuorumGateway --> PolicyService
 
 AuthService ..> OperationResult
 CourseService ..> OperationResult

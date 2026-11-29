@@ -11,53 +11,53 @@ participant "IDataStore" as Store
 
 Student -> UI : Select course & click Register
 UI -> RegSvc : Register(studentId, courseCode)
-RegSvc -> PolSvc : IsRegistrationOpen(now)
-PolSvc -> Store : LoadPolicy()
-Store --> PolSvc : policy
-PolSvc --> RegSvc : isOpen
+RegSvc -> Store : LoadUsers() & LoadCourses()
+Store --> RegSvc : student & course
 
-alt isOpen == false
+alt Department or Level mismatch (when course is restricted)
   RegSvc --> UI : OperationResult(IsSuccess = false, Message)
-  UI --> Student : Show period closed message
-else isOpen == true
-  RegSvc -> Store : LoadRegistrations()
-  Store --> RegSvc : regs
+  UI --> Student : Show department/level restriction message
+else Eligible for course
+  RegSvc -> PolSvc : IsRegistrationOpen(now)
+  PolSvc -> Store : LoadPolicy()
+  Store --> PolSvc : policy
+  PolSvc --> RegSvc : isOpen
 
-  alt Duplicate registration exists
+  alt isOpen == false
     RegSvc --> UI : OperationResult(IsSuccess = false, Message)
-    UI --> Student : Show duplicate message
-  else Not already registered
-    RegSvc -> Store : LoadCourses()
-    Store --> RegSvc : courses
-    RegSvc -> RegSvc : Derive enrolled count for courseCode
+    UI --> Student : Show period closed message
+  else isOpen == true
+    RegSvc -> Store : LoadRegistrations()
+    Store --> RegSvc : regs
 
-    alt Course full (enrolled >= Capacity)
+    alt Duplicate registration exists
       RegSvc --> UI : OperationResult(IsSuccess = false, Message)
-      UI --> Student : Show course full message
-    else Seat available
-      RegSvc -> PolSvc : GetPolicy()
-      PolSvc -> Store : LoadPolicy()
-      Store --> PolSvc : policy
-      PolSvc --> RegSvc : policy
-      RegSvc -> RegSvc : Sum student credits + course.Credits
+      UI --> Student : Show duplicate message
+    else Not already registered
+      RegSvc -> RegSvc : Derive enrolled count for courseCode
 
-      alt Total credits > policy.MaxCredits
+      alt Course full (enrolled >= Capacity)
         RegSvc --> UI : OperationResult(IsSuccess = false, Message)
-        UI --> Student : Show MaxCredits exceeded message
-      else Within MaxCredits
-        RegSvc -> RegSvc : Create Registration(StudentId, CourseCode, RegisteredAt = now) and add to regs
-        RegSvc -> Store : SaveRegistrations(regs)
-        Store --> RegSvc : saved
-        RegSvc --> UI : OperationResult(IsSuccess = true, Message)
-        UI -> CrsSvc : GetCourseStatus(courseCode)
-        CrsSvc -> Store : LoadCourses()
-        Store --> CrsSvc : courses
-        CrsSvc -> Store : LoadRegistrations()
-        Store --> CrsSvc : regs
-        CrsSvc --> UI : CourseStatus (Open | Running | Full)
-        UI -> RegSvc : IsBelowMinCredits(studentId)
-        RegSvc --> UI : isBelowMin
-        UI --> Student : Show confirmation (+ MinCredits warning if true)
+        UI --> Student : Show course full message
+      else Seat available
+        RegSvc -> PolSvc : GetPolicy()
+        PolSvc --> RegSvc : policy
+        RegSvc -> RegSvc : Sum student credits + course.Credits
+
+        alt Total credits > policy.MaxCredits
+          RegSvc --> UI : OperationResult(IsSuccess = false, Message)
+          UI --> Student : Show MaxCredits exceeded message
+        else Within MaxCredits
+          RegSvc -> RegSvc : Create Registration(StudentId, CourseCode, RegisteredAt = now)
+          RegSvc -> Store : SaveRegistrations(regs)
+          Store --> RegSvc : saved
+          RegSvc --> UI : OperationResult(IsSuccess = true, Message)
+          UI -> CrsSvc : GetCourseStatus(courseCode)
+          CrsSvc --> UI : CourseStatus (Open | Running | Full)
+          UI -> RegSvc : IsBelowMinCredits(studentId)
+          RegSvc --> UI : isBelowMin
+          UI --> Student : Show confirmation (+ MinCredits warning if true)
+        end
       end
     end
   end

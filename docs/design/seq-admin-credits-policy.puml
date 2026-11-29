@@ -1,47 +1,49 @@
 @startuml
-title Quorum — Sequence Diagram: Admin Credit Edit & Policy Save
+title Quorum — Sequence Diagram: Admin Course, Roster Import & Policy Configuration
 autonumber
 
 actor Administrator
 participant "WpfViews" as UI
 participant "CourseService" as CrsSvc
+participant "AuthService" as AuthSvc
 participant "PolicyService" as PolSvc
 participant "IDataStore" as Store
 
-== Edit Course Credits ==
-Administrator -> UI : Open courses view
-UI -> CrsSvc : BrowseCourses()
-CrsSvc -> Store : LoadCourses()
-Store --> CrsSvc : courses
-CrsSvc --> UI : List<Course>
-
-Administrator -> UI : Edit Credits for courseCode
-UI -> CrsSvc : UpdateCourseCredits(actor, courseCode, credits)
+== Create Course & Edit Credits ==
+Administrator -> UI : Submit Create Course or Edit Credits (1-6)
+UI -> CrsSvc : CreateCourse(...) / UpdateCourseCredits(actor, courseCode, credits)
 CrsSvc -> Store : LoadCourses()
 Store --> CrsSvc : courses
 
-alt Actor is not an Administrator, or course not found, or credits not a whole number from 1 to 6
+alt Invalid actor, course not found, or invalid credits/dept/level
   CrsSvc --> UI : OperationResult(IsSuccess = false, Message)
   UI --> Administrator : Show error message
 else Valid
-  CrsSvc -> CrsSvc : Set course.Credits = credits
   CrsSvc -> Store : SaveCourses(courses)
-  Store --> CrsSvc : saved
   CrsSvc --> UI : OperationResult(IsSuccess = true, Message)
-  UI --> Administrator : Refresh course list
+  UI --> Administrator : Refresh All Courses grid
 end
 
-== Save AcademicPolicy ==
-Administrator -> UI : Submit MinCredits, MaxCredits, Start, End
+== Import Students CSV ==
+Administrator -> UI : Choose .csv file on Students page
+UI -> AuthSvc : ImportStudentsFromCsv(actor, csvContent)
+AuthSvc -> Store : LoadPolicy() & LoadUsers()
+Store --> AuthSvc : policy & users
+AuthSvc -> AuthSvc : Validate email domain, Dept, Level, uniqueness & hash passwords
+AuthSvc -> Store : SaveUsers(users)
+AuthSvc --> UI : OperationResult(imported / skipped summary)
+UI --> Administrator : Refresh Students grid & show summary
+
+== Save AcademicPolicy & Institutional Constraints ==
+Administrator -> UI : Submit Credit Limits, Dates, Email Domain, Depts, Levels
 UI -> PolSvc : SavePolicy(actor, policy)
 
-alt Actor is not an Administrator, or MinCredits < 0, or MaxCredits < MinCredits, or RegistrationEnd is not after RegistrationStart
+alt Invalid bounds, dates, domain, or empty Depts/Levels
   PolSvc --> UI : OperationResult(IsSuccess = false, Message)
-  UI --> Administrator : Show error message
+  UI --> Administrator : Show validation error
 else Valid
   PolSvc -> Store : SavePolicy(policy)
-  Store --> PolSvc : saved
   PolSvc --> UI : OperationResult(IsSuccess = true, Message)
-  UI --> Administrator : Show saved confirmation
+  UI --> Administrator : Show saved confirmation & reload dropdowns
 end
 @enduml
