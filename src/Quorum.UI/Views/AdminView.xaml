@@ -196,6 +196,70 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Create Course Card (Admin) -->
+                    <Border x:Name="AdminCreateCourseCard" Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Create Course"
+                                           Style="{StaticResource SectionTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Create Course"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        ToolTipService.InitialShowDelay="800"
+                                        ToolTip="Creates a new course starting with a default of 3 credits. Update credits above if needed."
+                                        Click="OnCreateCourseClick" />
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.1*" />
+                                    <ColumnDefinition x:Name="CreateGap1" Width="10" />
+                                    <ColumnDefinition x:Name="CreateColTitle" Width="2*" />
+                                    <ColumnDefinition x:Name="CreateGap2" Width="10" />
+                                    <ColumnDefinition x:Name="CreateColCap" Width="0.9*" />
+                                    <ColumnDefinition x:Name="CreateGap3" Width="10" />
+                                    <ColumnDefinition x:Name="CreateColMin" Width="0.9*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <StackPanel x:Name="CreateCodeField" Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="Code" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="AdminCourseCodeBox" Style="{StaticResource FluentTextBoxStyle}" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="CreateTitleField" Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="Title" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="AdminCourseTitleBox" Style="{StaticResource FluentTextBoxStyle}" />
+                                </StackPanel>
+
+                                <StackPanel x:Name="CreateCapacityField" Grid.Row="0" Grid.Column="4">
+                                    <TextBlock Text="Capacity" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="AdminCourseCapacityBox"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             ToolTipService.InitialShowDelay="800"
+                                             ToolTip="Maximum number of students permitted to register for this course." />
+                                </StackPanel>
+
+                                <StackPanel x:Name="CreateMinToRunField" Grid.Row="0" Grid.Column="6">
+                                    <TextBlock Text="MinToRun" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="AdminCourseMinToRunBox"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             ToolTipService.InitialShowDelay="800"
+                                             ToolTip="Minimum number of registered students required for the course to reach Running (quorum)." />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                     <!-- Responsive Split 1: All Enrolments + Settings & AcademicPolicy -->
                     <Grid Margin="0,0,0,14">
                         <Grid.ColumnDefinitions>

@@ -21,7 +21,7 @@ The application uses local JSON storage by default. Supabase and external integr
 
 - **Student:** Creates an account, logs in, browses courses, registers for courses, views registrations and drops courses.
 - **Teacher:** Creates an account, logs in, creates courses with capacity and minimum-to-run values, and views enrolments for their own courses.
-- **Administrator:** Uses a provisioned account, logs in, browses courses, edits course credit values, views enrolments across all courses and configures academic policy.
+- **Administrator:** Uses a provisioned account, logs in, browses courses, creates courses, edits course credit values, views enrolments across all courses and configures academic policy.
 
 ## 2. Functional Requirements
 
@@ -41,8 +41,8 @@ The following requirements are derived from Section 4 of the shared context and 
 | FR-10 | Student | Following a successful registration, the system shall indicate when the Student's total registered credits are below AcademicPolicy.MinCredits. This minimum-credit condition is advisory and shall not block registration. | Register for Course | Must |
 | FR-11 | Student | The system shall allow a Student to view their registered courses. | View Registered Courses | Must |
 | FR-12 | Student | The system shall allow a Student to drop a course. | Drop Course | Must |
-| FR-13 | Teacher | The system shall allow a Teacher to create a course by supplying its code, title, capacity and minimum-to-run value. | Create Course | Must |
-| FR-14 | Teacher | The system shall assign the creating Teacher's user ID as the course's TeacherId and set a newly created course's credit value to 3. | Create Course | Must |
+| FR-13 | Teacher, Administrator | The system shall allow a Teacher or Administrator to create a course by supplying its code, title, capacity and minimum-to-run value. | Create Course | Must |
+| FR-14 | Teacher, Administrator | The system shall assign the creating user's ID as the course's TeacherId and set a newly created course's credit value to 3. | Create Course | Must |
 | FR-15 | Teacher | The system shall allow a Teacher to view the students enrolled in courses created by that Teacher. | View Own Course Enrolments | Must |
 | FR-16 | Administrator | The system shall allow an Administrator to browse courses. | Browse Courses | Must |
 | FR-17 | Administrator | The system shall allow an Administrator to edit the credit value of an existing course. | Edit Course Credits | Must |

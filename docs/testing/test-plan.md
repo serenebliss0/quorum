@@ -66,8 +66,8 @@ Unless a case states otherwise, tests must use isolated test data and restore th
 | TC-UNIT-010 | Unit | FR-20 | Enrolment count is equal to MinToRun and below Capacity. | GetCourseStatus returns Running. | | |
 | TC-UNIT-011 | Unit | FR-20 | Enrolment count is equal to Capacity. | GetCourseStatus returns Full, taking precedence over Running. | | |
 | TC-UNIT-012 | Unit | FR-20 | Enrolment count is at or above Capacity and also at or above MinToRun. | GetCourseStatus returns Full. | | |
-| TC-UNIT-013 | Unit | FR-13, FR-14 | Teacher actor; unique code; non-empty title; valid Capacity and MinToRun. | Course creation succeeds; TeacherId equals actor.Id; Credits defaults to 3. | | |
-| TC-UNIT-014 | Unit | FR-13 | Administrator actor passed to CreateCourse. | OperationResult is unsuccessful because CreateCourse is Teacher-only. | | |
+| TC-UNIT-013 | Unit | FR-13, FR-14 | Teacher or Administrator actor; unique code; non-empty title; valid Capacity and MinToRun. | Course creation succeeds; TeacherId equals actor.Id; Credits defaults to 3. | | |
+| TC-UNIT-014 | Unit | FR-13 | Student actor passed to CreateCourse. | OperationResult is unsuccessful because only Teachers and Administrators may create courses. | | |
 | TC-UNIT-015 | Unit | FR-13 | Teacher actor; duplicate course code. | OperationResult is unsuccessful; no duplicate course is saved. | | |
 | TC-UNIT-016 | Unit | FR-13 | Teacher actor; invalid course details, including missing code/title or invalid capacity/MinToRun relationship. | OperationResult is unsuccessful; no course is saved. | | |
 | TC-UNIT-017 | Unit | FR-17 | Administrator actor; existing course; credits = 1. | Credit update succeeds and the course credit value becomes 1. | | |
@@ -111,7 +111,7 @@ Unless a case states otherwise, tests must use isolated test data and restore th
 | TC-SYS-009 | System | FR-09 | Student attempts registration that would make total credits exceed MaxCredits. | Registration is blocked and a MaxCredits-exceeded message is shown. | | |
 | TC-SYS-010 | System | FR-11, FR-12 | Student views registered courses, then drops one registered course. | Only the Student's registrations are shown; the selected course is dropped and the displayed registration list is updated. | | |
 | TC-SYS-011 | System | FR-13, FR-14 | Teacher creates a course with unique code, title, capacity and MinToRun. | Course is saved with the Teacher as owner and Credits = 3; updated course list and status are displayed. | | |
-| TC-SYS-012 | System | FR-13 | Attempt course creation through the Teacher course-creation operation using an Administrator actor. | Operation is rejected as an unauthorised actor; no course is saved. | | |
+| TC-SYS-012 | System | FR-13, FR-14 | Administrator creates a course with unique code, title, capacity and MinToRun through the Administrator Console. | Course is saved with the Administrator's ID and Credits = 3; All Courses refreshes with the new course. | | |
 | TC-SYS-013 | System | FR-15 | Teacher selects a course they created and opens enrolments. | Enrolled Students for that course are displayed. | | |
 | TC-SYS-014 | System | FR-15 | Teacher attempts to view enrolments for another Teacher's course. | No student list is disclosed; “No students to display” is shown. | | |
 | TC-SYS-015 | System | FR-16, FR-17 | Administrator browses courses and changes the credit value of an existing course to a valid whole number from 1 to 6. | Course list refreshes and displays the updated credit value. | | |

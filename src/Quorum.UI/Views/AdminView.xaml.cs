@@ -37,6 +37,22 @@ public partial class AdminView : UserControl, IResponsiveView
 
         if (isCompact)
         {
+            CreateGap1.Width = new GridLength(0);
+            CreateColTitle.Width = new GridLength(0);
+            CreateGap2.Width = new GridLength(0);
+            CreateColCap.Width = new GridLength(0);
+            CreateGap3.Width = new GridLength(0);
+            CreateColMin.Width = new GridLength(0);
+            Grid.SetRow(CreateTitleField, 1);
+            Grid.SetColumn(CreateTitleField, 0);
+            CreateTitleField.Margin = new Thickness(0, 8, 0, 0);
+            Grid.SetRow(CreateCapacityField, 2);
+            Grid.SetColumn(CreateCapacityField, 0);
+            CreateCapacityField.Margin = new Thickness(0, 8, 0, 0);
+            Grid.SetRow(CreateMinToRunField, 3);
+            Grid.SetColumn(CreateMinToRunField, 0);
+            CreateMinToRunField.Margin = new Thickness(0, 8, 0, 0);
+
             SplitColGap.Width = new GridLength(0);
             SplitColRight.Width = new GridLength(0);
             Grid.SetRow(PolicyCard, 1);
@@ -51,6 +67,22 @@ public partial class AdminView : UserControl, IResponsiveView
         }
         else
         {
+            CreateGap1.Width = new GridLength(10);
+            CreateColTitle.Width = new GridLength(2, GridUnitType.Star);
+            CreateGap2.Width = new GridLength(10);
+            CreateColCap.Width = new GridLength(0.9, GridUnitType.Star);
+            CreateGap3.Width = new GridLength(10);
+            CreateColMin.Width = new GridLength(0.9, GridUnitType.Star);
+            Grid.SetRow(CreateTitleField, 0);
+            Grid.SetColumn(CreateTitleField, 2);
+            CreateTitleField.Margin = new Thickness(0);
+            Grid.SetRow(CreateCapacityField, 0);
+            Grid.SetColumn(CreateCapacityField, 4);
+            CreateCapacityField.Margin = new Thickness(0);
+            Grid.SetRow(CreateMinToRunField, 0);
+            Grid.SetColumn(CreateMinToRunField, 6);
+            CreateMinToRunField.Margin = new Thickness(0);
+
             SplitColGap.Width = new GridLength(14);
             SplitColRight.Width = new GridLength(1, GridUnitType.Star);
             Grid.SetRow(PolicyCard, 0);
@@ -136,6 +168,33 @@ public partial class AdminView : UserControl, IResponsiveView
         OperationResult result = _gateway.UpdateCourseCredits(_currentUser, selected.Code, credits);
         ShowResult(result);
         if (result.IsSuccess) LoadData();
+    }
+
+    private void OnCreateCourseClick(object sender, RoutedEventArgs e)
+    {
+        if (!int.TryParse(AdminCourseCapacityBox.Text, out int capacity) ||
+            !int.TryParse(AdminCourseMinToRunBox.Text, out int minToRun))
+        {
+            ShowResult(OperationResult.Failure("Capacity and MinToRun must be whole numbers."));
+            return;
+        }
+
+        OperationResult result = _gateway.CreateCourse(
+            _currentUser,
+            AdminCourseCodeBox.Text,
+            AdminCourseTitleBox.Text,
+            capacity,
+            minToRun);
+
+        ShowResult(result);
+        if (result.IsSuccess)
+        {
+            AdminCourseCodeBox.Clear();
+            AdminCourseTitleBox.Clear();
+            AdminCourseCapacityBox.Clear();
+            AdminCourseMinToRunBox.Clear();
+            LoadData();
+        }
     }
 
     private void OnSaveInstitutionClick(object sender, RoutedEventArgs e)

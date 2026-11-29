@@ -26,9 +26,7 @@ public class CourseService
         {
             return OperationResult.Failure(
                 "Only teachers and admins can create courses."
-            ); 
-            //TODO update Use Case Diagram. 
-            // TODO An admin should be able to create courses as well
+            );
         }
 
         if (string.IsNullOrWhiteSpace(code) ||

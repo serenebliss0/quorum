@@ -101,6 +101,22 @@ public class Increment2ServiceTests
     }
 
     [Fact]
+    public void AdministratorCanCreateCourse()
+    {
+        OperationResult result = _courseService.CreateCourse(
+            _admin, "CSC301", "Algorithms", 40, 10
+        );
+
+        Assert.True(
+            result.IsSuccess,
+            $"Course creation failed: {result.Message}"
+        );
+        Course created = Assert.Single(_store.LoadCourses());
+        Assert.Equal(3, created.Credits);
+        Assert.Equal(_admin.Id, created.TeacherId);
+    }
+
+    [Fact]
     public void NonTeacherCannotCreateCourse()
     {
         OperationResult result = _courseService.CreateCourse(
