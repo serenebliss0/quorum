@@ -119,4 +119,3 @@ Increment 4 is optional Supabase storage and must not jeopardise the core app.
 - JSON data survives application restarts.
 - Logic unit tests pass and actual test outcomes are recorded.
 - Required diagrams, report, screenshots and demo link are included.
-- Contributions are genuine and traceable.
