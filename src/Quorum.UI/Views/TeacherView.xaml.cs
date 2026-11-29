@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Quorum.Data.Models;
 using Quorum.Logic.Services;
 using Quorum.UI.Services;
@@ -12,6 +11,7 @@ public partial class TeacherView : UserControl, IResponsiveView
     private readonly IQuorumGateway _gateway;
     private readonly User _currentUser;
     private readonly Action _onLogout;
+    private readonly List<NavItemEntry> _navItems;
     private bool _isWindowCompact;
     private bool _isUserCollapsed;
 
@@ -21,30 +21,25 @@ public partial class TeacherView : UserControl, IResponsiveView
         _gateway = gateway;
         _currentUser = currentUser;
         _onLogout = onLogout;
+
+        _navItems =
+        [
+            new NavItemEntry(CoursesNavBtn, CoursesIndicator, CoursesIcon, CoursesNavLabel, CoursesPage),
+            new NavItemEntry(CreateNavBtn, CreateIndicator, CreateIcon, CreateNavLabel, CreateCoursePage),
+            new NavItemEntry(EnrolmentsNavBtn, EnrolmentsIndicator, EnrolmentsIcon, EnrolmentsNavLabel, EnrolmentsPage),
+            new NavItemEntry(FacultyNavBtn, FacultyIndicator, FacultyIcon, FacultyNavLabel, FacultyPage),
+            new NavItemEntry(ProfileNavBtn, ProfileIndicator, ProfileIcon, ProfileNavLabel, ProfilePage)
+        ];
+
+        ProfilePage.Bind(_gateway, _currentUser, OnProfileSaved);
         RefreshCourses();
+        SelectPage(0, "My Courses");
     }
 
     public void SetCompactMode(bool isCompact)
     {
         _isWindowCompact = isCompact;
         ApplyRailState();
-
-        if (isCompact)
-        {
-            SplitColGap.Width = new GridLength(0);
-            SplitColRight.Width = new GridLength(0);
-            Grid.SetRow(EnrolmentsCard, 1);
-            Grid.SetColumn(EnrolmentsCard, 0);
-            EnrolmentsCard.Margin = new Thickness(0, 14, 0, 0);
-        }
-        else
-        {
-            SplitColGap.Width = new GridLength(14);
-            SplitColRight.Width = new GridLength(1, GridUnitType.Star);
-            Grid.SetRow(EnrolmentsCard, 0);
-            Grid.SetColumn(EnrolmentsCard, 2);
-            EnrolmentsCard.Margin = new Thickness(0);
-        }
     }
 
     private void OnToggleNavClick(object sender, RoutedEventArgs e)
@@ -56,30 +51,75 @@ public partial class TeacherView : UserControl, IResponsiveView
     private void ApplyRailState()
     {
         bool collapsed = _isWindowCompact || _isUserCollapsed;
-        NavColumn.Width = new GridLength(collapsed ? 56 : 220);
-        Visibility labelVis = collapsed ? Visibility.Collapsed : Visibility.Visible;
-        CollapseNavLabel.Visibility = labelVis;
-        CoursesNavLabel.Visibility = labelVis;
-        CreateNavLabel.Visibility = labelVis;
-        EnrolmentsNavLabel.Visibility = labelVis;
-        LogoutLabel.Visibility = labelVis;
+        NavRailHelper.ApplyRailState(
+            NavColumn,
+            RailGrid,
+            collapsed,
+            ToggleNavBtn,
+            ToggleNavIcon,
+            CollapseNavLabel,
+            _navItems,
+            LogoutBtn,
+            LogoutIcon,
+            LogoutLabel);
     }
 
     private void RefreshCourses()
     {
-        List<CourseDisplayItem> courses = _gateway.GetTeacherCourses(_currentUser);
-        TeacherCoursesGrid.ItemsSource = courses;
-        if (courses.Count > 0 && TeacherCoursesGrid.SelectedItem is null)
+        string dept = string.IsNullOrWhiteSpace(_currentUser.Department) ? "No department set" : _currentUser.Department;
+        string email = string.IsNullOrWhiteSpace(_currentUser.Email) ? "No email set" : _currentUser.Email;
+        TeacherIdentityText.Text = $"{_currentUser.FullName} · {dept} · {email}";
+
+        List<CourseDisplayItem> myCourses = _gateway.GetTeacherCourses(_currentUser);
+        TeacherCoursesGrid.ItemsSource = myCourses;
+        EnrolmentCourseCombo.ItemsSource = myCourses;
+        AssignCoTeacherCourseCombo.ItemsSource = myCourses;
+
+        if (myCourses.Count > 0)
         {
-            TeacherCoursesGrid.SelectedIndex = 0;
+            if (TeacherCoursesGrid.SelectedItem is null) TeacherCoursesGrid.SelectedIndex = 0;
+            if (EnrolmentCourseCombo.SelectedItem is null) EnrolmentCourseCombo.SelectedIndex = 0;
+            if (AssignCoTeacherCourseCombo.SelectedItem is null) AssignCoTeacherCourseCombo.SelectedIndex = 0;
         }
+
+        List<CourseDisplayItem> allCourses = _gateway.BrowseCourses();
+        AllCourseFacultyGrid.ItemsSource = allCourses;
+        if (allCourses.Count > 0 && AllCourseFacultyGrid.SelectedItem is null)
+            AllCourseFacultyGrid.SelectedIndex = 0;
+
+        AssignCoTeacherCombo.ItemsSource = _gateway.GetTeachers(_currentUser)
+            .Where(t => t.Id != _currentUser.Id)
+            .ToList();
+        if (AssignCoTeacherCombo.Items.Count > 0 && AssignCoTeacherCombo.SelectedItem is null)
+            AssignCoTeacherCombo.SelectedIndex = 0;
+
+        CourseDepartmentCombo.ItemsSource = new[] { "All Departments" }.Concat(_gateway.GetConfiguredDepartments()).ToList();
+        if (CourseDepartmentCombo.Items.Count > 0 && CourseDepartmentCombo.SelectedItem is null)
+            CourseDepartmentCombo.SelectedIndex = 0;
+
+        CourseLevelCombo.ItemsSource = new[] { "All Levels" }.Concat(_gateway.GetConfiguredLevels()).ToList();
+        if (CourseLevelCombo.Items.Count > 0 && CourseLevelCombo.SelectedItem is null)
+            CourseLevelCombo.SelectedIndex = 0;
     }
 
     private void OnTeacherCourseSelected(object sender, SelectionChangedEventArgs e)
     {
         if (TeacherCoursesGrid.SelectedItem is not CourseDisplayItem selected) return;
+        EnrolmentCourseCombo.SelectedItem = selected;
+    }
+
+    private void OnEnrolmentCourseChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (EnrolmentCourseCombo.SelectedItem is not CourseDisplayItem selected) return;
         EnrolmentsHeadingText.Text = $"Enrolled Students — {selected.Code}";
         EnrolledStudentsGrid.ItemsSource = _gateway.GetCourseEnrolments(_currentUser, selected.Code);
+    }
+
+    private void OnFacultyCourseSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (AllCourseFacultyGrid.SelectedItem is not CourseDisplayItem selected) return;
+        SelectedFacultyHeading.Text = $"Teachers on {selected.Code} · Co-Teacher Assignment";
+        SelectedCourseTeachersGrid.ItemsSource = _gateway.GetCourseTeachers(selected.Code);
     }
 
     private void OnCreateCourseClick(object sender, RoutedEventArgs e)
@@ -96,7 +136,9 @@ public partial class TeacherView : UserControl, IResponsiveView
             CourseCodeBox.Text,
             CourseTitleBox.Text,
             capacity,
-            minToRun);
+            minToRun,
+            CourseDepartmentCombo.SelectedItem as string ?? string.Empty,
+            CourseLevelCombo.SelectedItem as string ?? string.Empty);
 
         ShowResult(result);
 
@@ -110,44 +152,47 @@ public partial class TeacherView : UserControl, IResponsiveView
         }
     }
 
+    private void OnAssignCoTeacherClick(object sender, RoutedEventArgs e)
+    {
+        if (AssignCoTeacherCourseCombo.SelectedItem is not CourseDisplayItem course ||
+            AssignCoTeacherCombo.SelectedItem is not TeacherDisplayItem teacher)
+        {
+            ShowResult(OperationResult.Failure("Select a course and a fellow teacher first."));
+            return;
+        }
+
+        OperationResult result = _gateway.AssignCoTeacher(_currentUser, course.Code, teacher.Id);
+        ShowResult(result);
+        if (result.IsSuccess)
+        {
+            RefreshCourses();
+            SelectedCourseTeachersGrid.ItemsSource = _gateway.GetCourseTeachers(course.Code);
+        }
+    }
+
+    private void OnProfileSaved(OperationResult result)
+    {
+        ShowResult(result);
+        RefreshCourses();
+    }
+
     private void ShowResult(OperationResult result)
     {
         StatusBannerText.Text = result.Message;
         StatusBanner.Visibility = Visibility.Visible;
     }
 
-    private void OnSelectCoursesNav(object sender, RoutedEventArgs e)
+    private void SelectPage(int index, string title)
     {
-        SetActiveNav(0);
-        MyCoursesCard.BringIntoView();
+        PageHeadingText.Text = title;
+        NavRailHelper.SelectPage(this, index, _navItems, WorkspaceScroll);
     }
 
-    private void OnSelectCreateNav(object sender, RoutedEventArgs e)
-    {
-        SetActiveNav(1);
-        CreateCourseCard.BringIntoView();
-    }
-
-    private void OnSelectEnrolmentsNav(object sender, RoutedEventArgs e)
-    {
-        SetActiveNav(2);
-        EnrolmentsCard.BringIntoView();
-    }
-
-    private void SetActiveNav(int index)
-    {
-        Brush surface = TryFindResource("BgSurfaceBrush") as Brush ?? Brushes.Transparent;
-        Brush accent = TryFindResource("AccentPrimaryBrush") as Brush ?? Brushes.DodgerBlue;
-
-        CoursesNavBtn.Background = index == 0 ? surface : Brushes.Transparent;
-        CoursesIndicator.Background = index == 0 ? accent : Brushes.Transparent;
-
-        CreateNavBtn.Background = index == 1 ? surface : Brushes.Transparent;
-        CreateIndicator.Background = index == 1 ? accent : Brushes.Transparent;
-
-        EnrolmentsNavBtn.Background = index == 2 ? surface : Brushes.Transparent;
-        EnrolmentsIndicator.Background = index == 2 ? accent : Brushes.Transparent;
-    }
+    private void OnSelectCoursesNav(object sender, RoutedEventArgs e) => SelectPage(0, "My Courses");
+    private void OnSelectCreateNav(object sender, RoutedEventArgs e) => SelectPage(1, "Create Course");
+    private void OnSelectEnrolmentsNav(object sender, RoutedEventArgs e) => SelectPage(2, "Enrolled Students");
+    private void OnSelectFacultyNav(object sender, RoutedEventArgs e) => SelectPage(3, "Course Teachers");
+    private void OnSelectProfileNav(object sender, RoutedEventArgs e) => SelectPage(4, "My Profile");
 
     private void OnLogoutClick(object sender, RoutedEventArgs e) => _onLogout();
 }

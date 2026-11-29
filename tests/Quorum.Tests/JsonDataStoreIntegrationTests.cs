@@ -57,8 +57,12 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
     public void TC_INT_001_AuthServicePersistsStudentAndTeacherAcrossReload()
     {
         AuthService authWriter = new(OpenStore());
-        Assert.True(authWriter.RegisterStudent("Semire Ajayi", "semire", "pass123", "PAU100").IsSuccess);
-        Assert.True(authWriter.RegisterTeacher("Dr. Ada", "ada", "pass456").IsSuccess);
+        Assert.True(authWriter.RegisterStudent(
+            "Semire Ajayi", "semire", "pass123", "PAU100",
+            "semire@pau.edu.ng", "Computer Science", "200 Level").IsSuccess);
+        Assert.True(authWriter.RegisterTeacher(
+            "Dr. Ada", "ada", "pass456",
+            "ada@pau.edu.ng", "Computer Science").IsSuccess);
 
         JsonDataStore reloadedStore = OpenStore();
         List<User> users = reloadedStore.LoadUsers();
@@ -81,7 +85,7 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
     {
         JsonDataStore writerStore = OpenStore();
         AuthService auth = new(writerStore);
-        auth.RegisterTeacher("Teacher One", "teach1", "pw");
+        auth.RegisterTeacher("Teacher One", "teach1", "pw", "teach1@pau.edu.ng", "Computer Science");
         User teacher = RequireLogin(auth, "teach1", "pw");
         User admin = SeedAdmin(writerStore);
 
@@ -116,8 +120,8 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
         });
 
         AuthService auth = new(writerStore);
-        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001");
-        auth.RegisterTeacher("Teacher One", "teach1", "pw");
+        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001", "s1@pau.edu.ng", "Computer Science", "100 Level");
+        auth.RegisterTeacher("Teacher One", "teach1", "pw", "t1@pau.edu.ng", "Computer Science");
         User student = RequireLogin(auth, "stud1", "pw");
         User teacher = RequireLogin(auth, "teach1", "pw");
 
@@ -184,8 +188,8 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
         });
 
         AuthService auth = new(writerStore);
-        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001");
-        auth.RegisterTeacher("Teacher One", "teach1", "pw");
+        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001", "s1@pau.edu.ng", "Computer Science", "100 Level");
+        auth.RegisterTeacher("Teacher One", "teach1", "pw", "t1@pau.edu.ng", "Computer Science");
         User student = RequireLogin(auth, "stud1", "pw");
         User teacher = RequireLogin(auth, "teach1", "pw");
 
@@ -216,9 +220,9 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
         });
 
         AuthService auth = new(writerStore);
-        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001");
-        auth.RegisterStudent("Student Two", "stud2", "pw", "PAU002");
-        auth.RegisterTeacher("Teacher One", "teach1", "pw");
+        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001", "s1@pau.edu.ng", "Computer Science", "100 Level");
+        auth.RegisterStudent("Student Two", "stud2", "pw", "PAU002", "s2@pau.edu.ng", "Computer Science", "100 Level");
+        auth.RegisterTeacher("Teacher One", "teach1", "pw", "t1@pau.edu.ng", "Computer Science");
         User s1 = RequireLogin(auth, "stud1", "pw");
         User s2 = RequireLogin(auth, "stud2", "pw");
         User teacher = RequireLogin(auth, "teach1", "pw");
@@ -266,8 +270,8 @@ public sealed class JsonDataStoreIntegrationTests : IDisposable
         });
 
         AuthService auth = new(writerStore);
-        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001");
-        auth.RegisterTeacher("Teacher One", "teach1", "pw");
+        auth.RegisterStudent("Student One", "stud1", "pw", "PAU001", "s1@pau.edu.ng", "Computer Science", "100 Level");
+        auth.RegisterTeacher("Teacher One", "teach1", "pw", "t1@pau.edu.ng", "Computer Science");
         User student = RequireLogin(auth, "stud1", "pw");
         User teacher = RequireLogin(auth, "teach1", "pw");
 

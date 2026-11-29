@@ -22,7 +22,10 @@ public class AuthServiceTests
             "Semire Ajayi",
             "semire",
             "password123",
-            "PAU123"
+            "PAU123",
+            "semire@pau.edu.ng",
+            "Computer Science",
+            "200 Level"
         );
 
         Assert.True(result.IsSuccess);
@@ -33,6 +36,9 @@ public class AuthServiceTests
         );
 
         Assert.Equal("PAU123", student.MatricNumber);
+        Assert.Equal("semire@pau.edu.ng", student.Email);
+        Assert.Equal("Computer Science", student.Department);
+        Assert.Equal("200 Level", student.Level);
         Assert.Equal(UserRole.Student, student.Role);
     }
 
@@ -43,14 +49,20 @@ public class AuthServiceTests
             "First Student",
             "student",
             "password123",
-            "PAU001"
+            "PAU001",
+            "first@pau.edu.ng",
+            "Computer Science",
+            "100 Level"
         );
 
         OperationResult result = _auth.RegisterStudent(
             "Second Student",
             "STUDENT",
             "password456",
-            "PAU002"
+            "PAU002",
+            "second@pau.edu.ng",
+            "Computer Science",
+            "100 Level"
         );
 
         Assert.False(result.IsSuccess);
@@ -64,14 +76,20 @@ public class AuthServiceTests
             "First Student",
             "student1",
             "password123",
-            "PAU001"
+            "PAU001",
+            "first@pau.edu.ng",
+            "Computer Science",
+            "100 Level"
         );
 
         OperationResult result = _auth.RegisterStudent(
             "Second Student",
             "student2",
             "password456",
-            "pau001"
+            "pau001",
+            "second@pau.edu.ng",
+            "Computer Science",
+            "100 Level"
         );
 
         Assert.False(result.IsSuccess);
@@ -84,7 +102,9 @@ public class AuthServiceTests
         OperationResult result = _auth.RegisterTeacher(
             "Teacher One",
             "teacher1",
-            "password123"
+            "password123",
+            "teacher1@pau.edu.ng",
+            "Computer Science"
         );
 
         Assert.True(result.IsSuccess);
@@ -98,13 +118,17 @@ public class AuthServiceTests
         _auth.RegisterTeacher(
             "Teacher One",
             "teacher",
-            "password123"
+            "password123",
+            "t1@pau.edu.ng",
+            "Computer Science"
         );
 
         OperationResult result = _auth.RegisterTeacher(
             "Teacher Two",
             "TEACHER",
-            "password456"
+            "password456",
+            "t2@pau.edu.ng",
+            "Computer Science"
         );
 
         Assert.False(result.IsSuccess);
@@ -118,10 +142,25 @@ public class AuthServiceTests
             "",
             "student",
             "password123",
-            "PAU001"
+            "PAU001",
+            "s@pau.edu.ng",
+            "Computer Science",
+            "100 Level"
         );
 
         Assert.False(result.IsSuccess);
+        Assert.Empty(_store.Users);
+    }
+
+    [Fact]
+    public void RegisterStudent_MissingEmailOrInvalidDepartmentOrLevel_Fails()
+    {
+        Assert.False(_auth.RegisterStudent(
+            "Student", "s1", "pw", "PAU1", "", "Computer Science", "100 Level").IsSuccess);
+        Assert.False(_auth.RegisterStudent(
+            "Student", "s2", "pw", "PAU2", "s2@pau.edu.ng", "Astrophysics", "100 Level").IsSuccess);
+        Assert.False(_auth.RegisterStudent(
+            "Student", "s3", "pw", "PAU3", "s3@pau.edu.ng", "Computer Science", "999 Level").IsSuccess);
         Assert.Empty(_store.Users);
     }
 
@@ -132,7 +171,10 @@ public class AuthServiceTests
             "Semire Ajayi",
             "semire",
             "password123",
-            "PAU123"
+            "PAU123",
+            "semire@pau.edu.ng",
+            "Computer Science",
+            "200 Level"
         );
 
         User? user = _auth.Login(
@@ -151,7 +193,10 @@ public class AuthServiceTests
             "Semire Ajayi",
             "semire",
             "password123",
-            "PAU123"
+            "PAU123",
+            "semire@pau.edu.ng",
+            "Computer Science",
+            "200 Level"
         );
 
         User? user = _auth.Login(
@@ -169,7 +214,10 @@ public class AuthServiceTests
             "Semire Ajayi",
             "semire",
             "password123",
-            "PAU123"
+            "PAU123",
+            "semire@pau.edu.ng",
+            "Computer Science",
+            "200 Level"
         );
 
         User? user = _auth.Login(
