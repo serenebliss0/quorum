@@ -12,6 +12,10 @@ public class Course
 
     public int MinToRun { get; set; }
 
+    public string Department { get; set; } = string.Empty;
+
+    public string Level { get; set; } = string.Empty;
+
     public string TeacherId { get; set; } = string.Empty;
 
     public List<string> CoTeacherIds { get; set; } = [];

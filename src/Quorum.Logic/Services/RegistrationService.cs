@@ -54,6 +54,26 @@ public class RegistrationService
             );
         }
 
+        if (!string.IsNullOrWhiteSpace(course.Department) &&
+            !course.Department.Equals("All Departments", StringComparison.OrdinalIgnoreCase) &&
+            !student.Department.Equals(course.Department, StringComparison.OrdinalIgnoreCase))
+        {
+            string yourDept = string.IsNullOrWhiteSpace(student.Department) ? "Unassigned" : student.Department;
+            return OperationResult.Failure(
+                $"This course is restricted to {course.Department} students (your department: {yourDept})."
+            );
+        }
+
+        if (!string.IsNullOrWhiteSpace(course.Level) &&
+            !course.Level.Equals("All Levels", StringComparison.OrdinalIgnoreCase) &&
+            !student.Level.Equals(course.Level, StringComparison.OrdinalIgnoreCase))
+        {
+            string yourLevel = string.IsNullOrWhiteSpace(student.Level) ? "Unassigned" : student.Level;
+            return OperationResult.Failure(
+                $"This course is restricted to {course.Level} students (your level: {yourLevel})."
+            );
+        }
+
         if (!_policyService.IsRegistrationOpen(DateTime.Now))
         {
             return OperationResult.Failure(
@@ -196,7 +216,7 @@ public class RegistrationService
 
         bool isCourseTeacher =
             actor.Role == UserRole.Teacher &&
-            course.TeacherId == actor.Id;
+            (course.TeacherId == actor.Id || course.CoTeacherIds.Contains(actor.Id));
 
         if (!isAdministrator && !isCourseTeacher)
             return [];

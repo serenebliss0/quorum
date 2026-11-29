@@ -29,11 +29,11 @@ The following requirements are derived from Section 4 of the shared context and 
 
 | ID | Actor | Functional requirement | Matching use case | Priority |
 |---|---|---|---|---|
-| FR-01 | Student | The system shall allow a Student to create an account. | Create Account | Must |
-| FR-02 | Teacher | The system shall allow a Teacher to create an account. | Create Account | Must |
+| FR-01 | Student | The system shall allow a Student to create an account (respecting any configured institutional email domain) or be provisioned by an Administrator individually or via CSV import. | Create Account | Must |
+| FR-02 | Teacher | The system shall allow a Teacher to create an account (respecting any configured institutional email domain) and view/collaborate with fellow course instructors. | Create Account | Must |
 | FR-03 | Student, Teacher, Administrator | The system shall allow a registered Student or Teacher, or a provisioned Administrator, to log in. | Log In | Must |
 | FR-04 | Student, Teacher, Administrator | The system shall allow authenticated users to browse courses. | Browse Courses | Must |
-| FR-05 | Student | The system shall allow a Student to register for a course when registration is open, the Student is not already registered for the course, the course has capacity, and adding the course does not exceed MaxCredits. | Register for Course | Must |
+| FR-05 | Student | The system shall allow a Student to register for a course when registration is open, the Student matches the course's Department and Level (unless unrestricted), the Student is not already registered, the course has capacity, and adding the course does not exceed MaxCredits. | Register for Course | Must |
 | FR-06 | Student | The system shall prevent a Student from registering for the same course more than once. | Register for Course | Must |
 | FR-07 | Student | The system shall prevent registration when the course enrolment count is greater than or equal to its capacity. | Register for Course | Must |
 | FR-08 | Student | The system shall prevent registration when the registration period is not open. | Register for Course | Must |
@@ -47,7 +47,7 @@ The following requirements are derived from Section 4 of the shared context and 
 | FR-16 | Administrator | The system shall allow an Administrator to browse courses. | Browse Courses | Must |
 | FR-17 | Administrator | The system shall allow an Administrator to edit the credit value of an existing course. | Edit Course Credits | Must |
 | FR-18 | Administrator | The system shall allow an Administrator to view students enrolled across all courses. | View All Course Enrolments | Must |
-| FR-19 | Administrator | The system shall allow an Administrator to configure the minimum and maximum credit limits and registration start and end dates in AcademicPolicy. | Configure Academic Policy | Must |
+| FR-19 | Administrator | The system shall allow an Administrator to configure credit limits, registration start and end dates, an optional institutional email domain, and allowed Departments and Academic Levels/Years in AcademicPolicy, as well as import student rosters via CSV. | Configure Academic Policy | Must |
 | FR-20 | System | The system shall determine course status from current enrolments: Full when enrolment is greater than or equal to Capacity; otherwise Running when enrolment is greater than or equal to MinToRun; otherwise Open. | Browse Courses / Register for Course | Must |
 
 ### 2.1 Functional Rules and Validation
