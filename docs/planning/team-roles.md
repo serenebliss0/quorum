@@ -8,11 +8,11 @@
 
 Confirm the proposed assignments with the members. Do not treat a proposed role as proof of completed contributions.
 
-| Member | Proposed role | Main responsibility |
-|---|---|---|
-| AJAYI Oluwasemire (Serenity) | Project Manager and Lead C# Developer | Core logic, coordination and integration |
-| OKEKE Kenechukwu | Requirements Analyst and System Modeller | SRS and UML diagrams |
-| OKIKE Tochukwu | QA/Tester and UI Developer | WPF views, test plan and test cases |
+| Member                       | Proposed role                            | Main responsibility                      |
+| ---------------------------- | ---------------------------------------- | ---------------------------------------- |
+| AJAYI Oluwasemire (Serenity) | Project Manager and Lead C# Developer    | Core logic, coordination and integration |
+| OKEKE Kenechukwu             | Requirements Analyst and System Modeller | SRS and UML diagrams                     |
+| AGUGOESI John                | QA/Tester and UI Developer               | WPF views, test plan and test cases      |
 
 **Matriculation numbers:** TBD. Collect all three for the final report.
 
@@ -21,8 +21,8 @@ Confirm the proposed assignments with the members. Do not treat a proposed role 
 Record actual work only. Link commits, pull requests, issues, diagrams, test evidence and report sections.
 
 | Date | Member | Contribution | Evidence |
-|---|---|---|---|
-| | | | |
+| ---- | ------ | ------------ | -------- |
+|      |        |              |          |
 
 ## AI assistance and review
 
