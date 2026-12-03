@@ -10,7 +10,7 @@
 |---|---|---|
 | AJAYI Oluwasemire (Serenity) | Project Manager and Lead C# Developer | Core logic, coordination and integration |
 | OKEKE Kenechukwu | Requirements Analyst and System Modeller | SRS and UML diagrams |
-| OKIKE Tochukwu | QA/Tester and UI Developer | WPF views, test plan and test cases |
+| EKENULO Kamsi | QA/Tester and UI Developer | WPF views, test plan and test cases |
 | Chimdike Agugoesi | UI Developer | Responsible for main figma workflows |
 
 **Matriculation numbers:** TBD. Collect all three for the final report.
