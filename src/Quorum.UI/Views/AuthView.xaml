@@ -200,13 +200,40 @@
                             <TextBlock Text="Username" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
                             <TextBox x:Name="SignUpUsernameBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,10" />
 
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Email" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="SignUpEmailBox" Style="{StaticResource FluentTextBoxStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Department" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="SignUpDepartmentCombo" Style="{StaticResource FluentComboBoxStyle}" />
+                                </StackPanel>
+                            </Grid>
+
                             <TextBlock Text="Password" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
                             <PasswordBox x:Name="SignUpPasswordBox" Style="{StaticResource FluentPasswordBoxStyle}" Margin="0,0,0,10" />
 
-                            <StackPanel x:Name="MatricPanel" Margin="0,0,0,12">
-                                <TextBlock Text="Matric Number" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
-                                <TextBox x:Name="SignUpMatricBox" Style="{StaticResource FluentTextBoxStyle}" />
-                            </StackPanel>
+                            <Grid x:Name="MatricPanel" Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.2*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Matric Number" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="SignUpMatricBox" Style="{StaticResource FluentTextBoxStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Level / Year" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="SignUpLevelCombo" Style="{StaticResource FluentComboBoxStyle}" />
+                                </StackPanel>
+                            </Grid>
 
                             <Border x:Name="SignUpFeedbackBar"
                                     Style="{StaticResource InfoBarStyle}"

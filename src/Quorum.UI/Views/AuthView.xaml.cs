@@ -29,6 +29,12 @@ public partial class AuthView : UserControl, IResponsiveView
         SetupAdminLinkBtn.Visibility = _gateway.HasAdminAccount()
             ? Visibility.Collapsed
             : Visibility.Visible;
+
+        SignUpDepartmentCombo.ItemsSource = _gateway.GetConfiguredDepartments();
+        if (SignUpDepartmentCombo.Items.Count > 0) SignUpDepartmentCombo.SelectedIndex = 0;
+
+        SignUpLevelCombo.ItemsSource = _gateway.GetConfiguredLevels();
+        if (SignUpLevelCombo.Items.Count > 0) SignUpLevelCombo.SelectedIndex = 0;
     }
 
     public void SetCompactMode(bool isCompact)
@@ -71,16 +77,24 @@ public partial class AuthView : UserControl, IResponsiveView
     {
         bool isStudent = RoleComboBox.SelectedIndex == 0;
 
+        string selectedDept = SignUpDepartmentCombo.SelectedItem as string ?? string.Empty;
+        string selectedLevel = SignUpLevelCombo.SelectedItem as string ?? string.Empty;
+
         OperationResult result = isStudent
             ? _gateway.RegisterStudent(
                 SignUpFullNameBox.Text,
                 SignUpUsernameBox.Text,
                 SignUpPasswordBox.Password,
-                SignUpMatricBox.Text)
+                SignUpMatricBox.Text,
+                SignUpEmailBox.Text,
+                selectedDept,
+                selectedLevel)
             : _gateway.RegisterTeacher(
                 SignUpFullNameBox.Text,
                 SignUpUsernameBox.Text,
-                SignUpPasswordBox.Password);
+                SignUpPasswordBox.Password,
+                SignUpEmailBox.Text,
+                selectedDept);
 
         SignUpFeedbackText.Text = result.Message;
         SignUpFeedbackBar.Visibility = Visibility.Visible;
@@ -89,6 +103,7 @@ public partial class AuthView : UserControl, IResponsiveView
         {
             SignUpFullNameBox.Clear();
             SignUpUsernameBox.Clear();
+            SignUpEmailBox.Clear();
             SignUpPasswordBox.Clear();
             SignUpMatricBox.Clear();
         }

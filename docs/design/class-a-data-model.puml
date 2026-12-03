@@ -6,7 +6,7 @@ skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
 
 package "Quorum.Data" {
-  enum Role {
+  enum UserRole {
     Student
     Teacher
     Administrator
@@ -24,11 +24,15 @@ package "Quorum.Data" {
     +Username : string
     +PasswordHash : string
     +Salt : string
-    +Role : Role
+    +Role : UserRole
+    +Email : string
+    +Department : string
+    +ProfilePhotoPath : string
   }
 
   class Student {
     +MatricNumber : string
+    +Level : string
   }
 
   class Course {
@@ -37,12 +41,17 @@ package "Quorum.Data" {
     +Credits : int
     +Capacity : int
     +MinToRun : int
+    +Department : string
+    +Level : string
     +TeacherId : string
+    +CoTeacherIds : List<string>
   }
 
   note bottom of Course
     New courses default to Credits = 3.
     Only an Administrator can change credits.
+    Department/Level restrict student registration
+    unless set to All Departments / All Levels.
   end note
 
   class Registration {
@@ -56,6 +65,9 @@ package "Quorum.Data" {
     +MaxCredits : int
     +RegistrationStart : DateTime
     +RegistrationEnd : DateTime
+    +AllowedEmailDomain : string
+    +Departments : List<string>
+    +Levels : List<string>
   }
 
   interface IDataStore {
@@ -74,8 +86,9 @@ package "Quorum.Data" {
 }
 
 Student --|> User
-User --> Role
+User --> UserRole
 Course "0..*" --> "1" User : TeacherId
+Course "0..*" --> "0..*" User : CoTeacherIds
 Registration "0..*" --> "1" Student : StudentId
 Registration "0..*" --> "1" Course : CourseCode
 JsonDataStore ..|> IDataStore

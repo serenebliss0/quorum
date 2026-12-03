@@ -101,6 +101,22 @@ public class Increment2ServiceTests
     }
 
     [Fact]
+    public void AdministratorCanCreateCourse()
+    {
+        OperationResult result = _courseService.CreateCourse(
+            _admin, "CSC301", "Algorithms", 40, 10
+        );
+
+        Assert.True(
+            result.IsSuccess,
+            $"Course creation failed: {result.Message}"
+        );
+        Course created = Assert.Single(_store.LoadCourses());
+        Assert.Equal(3, created.Credits);
+        Assert.Equal(_admin.Id, created.TeacherId);
+    }
+
+    [Fact]
     public void NonTeacherCannotCreateCourse()
     {
         OperationResult result = _courseService.CreateCourse(
@@ -456,4 +472,60 @@ public class Increment2ServiceTests
 
         Assert.Single(students);
     }
+
+
+[Fact]
+public void RegistrationIsOpenOnStartDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today,
+        RegistrationEnd = DateTime.Today.AddDays(7)
+    });
+
+    Assert.True(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddHours(23)
+        )
+    );
+}
+
+[Fact]
+public void RegistrationIsOpenThroughoutEndDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today.AddDays(-7),
+        RegistrationEnd = DateTime.Today
+    });
+
+    Assert.True(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddHours(23)
+        )
+    );
+}
+
+[Fact]
+public void RegistrationIsClosedAfterEndDate()
+{
+    _store.SavePolicy(new AcademicPolicy
+    {
+        MinCredits = 0,
+        MaxCredits = 24,
+        RegistrationStart = DateTime.Today.AddDays(-7),
+        RegistrationEnd = DateTime.Today
+    });
+
+    Assert.False(
+        _policyService.IsRegistrationOpen(
+            DateTime.Today.AddDays(1)
+        )
+    );
+}
+
 }

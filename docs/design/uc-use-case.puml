@@ -10,19 +10,23 @@ actor Administrator <<provisioned>>
 rectangle "Quorum Course Registration System" {
   usecase "Create Account" as UC_SignUp
   usecase "Log In" as UC_Login
+  usecase "Manage User Profile & Photo" as UC_Profile
   usecase "Browse Courses" as UC_Browse
   usecase "Register for Course" as UC_Register
   usecase "View Registered Courses" as UC_ViewReg
   usecase "Drop Course" as UC_Drop
   usecase "Create Course" as UC_CreateCourse
-  usecase "View Own Course Enrolments" as UC_TeacherEnrol
+  usecase "View Course Enrolments" as UC_TeacherEnrol
+  usecase "View & Assign Course Teachers" as UC_CoTeach
   usecase "Edit Course Credits" as UC_EditCredits
   usecase "View All Course Enrolments" as UC_AdminEnrol
-  usecase "Configure Academic Policy" as UC_Policy
+  usecase "Provision Users & Import CSV" as UC_ImportUsers
+  usecase "Configure Academic Policy, Domains, Depts & Levels" as UC_Policy
 }
 
 Student --> UC_SignUp
 Student --> UC_Login
+Student --> UC_Profile
 Student --> UC_Browse
 Student --> UC_Register
 Student --> UC_ViewReg
@@ -30,12 +34,19 @@ Student --> UC_Drop
 
 Teacher --> UC_SignUp
 Teacher --> UC_Login
+Teacher --> UC_Profile
+Teacher --> UC_Browse
 Teacher --> UC_CreateCourse
 Teacher --> UC_TeacherEnrol
+Teacher --> UC_CoTeach
 
 Administrator --> UC_Login
+Administrator --> UC_Profile
 Administrator --> UC_Browse
+Administrator --> UC_CreateCourse
 Administrator --> UC_EditCredits
 Administrator --> UC_AdminEnrol
+Administrator --> UC_CoTeach
+Administrator --> UC_ImportUsers
 Administrator --> UC_Policy
 @enduml

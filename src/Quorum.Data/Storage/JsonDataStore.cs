@@ -65,6 +65,9 @@ public class JsonDataStore : IDataStore
 
         string json = File.ReadAllText(path);
 
+        if (string.IsNullOrWhiteSpace(json))
+            return [];
+
         using JsonDocument document = JsonDocument.Parse(json);
 
         List<User> users = [];
@@ -96,7 +99,8 @@ public class JsonDataStore : IDataStore
 
     public void SaveUsers(List<User> users)
     {
-        Save("users.json", users);
+        // Serialize as object elements so derived Student properties (e.g., MatricNumber) are preserved.
+        Save("users.json", users.Cast<object>().ToList());
     }
 
     public List<Course> LoadCourses()

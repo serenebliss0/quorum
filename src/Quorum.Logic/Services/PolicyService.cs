@@ -15,7 +15,16 @@ public class PolicyService
 
     public AcademicPolicy GetPolicy()
     {
-        return _store.LoadPolicy();
+        AcademicPolicy policy = _store.LoadPolicy();
+        AcademicPolicy defaults = new();
+
+        if (policy.Departments is null || policy.Departments.Count == 0)
+            policy.Departments = [.. defaults.Departments];
+
+        if (policy.Levels is null || policy.Levels.Count == 0)
+            policy.Levels = [.. defaults.Levels];
+
+        return policy;
     }
 
     public OperationResult SavePolicy(
@@ -60,6 +69,33 @@ public class PolicyService
             );
         }
 
+        string normalizedDomain = NormalizeEmailDomain(policy.AllowedEmailDomain);
+        if (!string.IsNullOrEmpty(normalizedDomain) &&
+            (normalizedDomain.Contains('@') || normalizedDomain.Contains(' ') || !normalizedDomain.Contains('.')))
+        {
+            return OperationResult.Failure(
+                "Allowed email domain must look like pau.edu.ng."
+            );
+        }
+
+        policy.AllowedEmailDomain = normalizedDomain;
+        policy.Departments = NormalizeOptionList(policy.Departments);
+        policy.Levels = NormalizeOptionList(policy.Levels);
+
+        if (policy.Departments.Count == 0)
+        {
+            return OperationResult.Failure(
+                "Configure at least one allowed department."
+            );
+        }
+
+        if (policy.Levels.Count == 0)
+        {
+            return OperationResult.Failure(
+                "Configure at least one allowed academic level."
+            );
+        }
+
         _store.SavePolicy(policy);
 
         return OperationResult.Success(
@@ -67,11 +103,38 @@ public class PolicyService
         );
     }
 
+
     public bool IsRegistrationOpen(DateTime now)
     {
         AcademicPolicy policy = _store.LoadPolicy();
 
-        return now >= policy.RegistrationStart &&
-               now <= policy.RegistrationEnd;
+        return now.Date >= policy.RegistrationStart.Date &&
+            now.Date <= policy.RegistrationEnd.Date;
+    }
+
+    public static string NormalizeEmailDomain(string? domain)
+    {
+        if (string.IsNullOrWhiteSpace(domain))
+            return string.Empty;
+
+        return domain.Trim().TrimStart('@').ToLowerInvariant();
+    }
+
+    public static List<string> NormalizeOptionList(IEnumerable<string>? values)
+    {
+        if (values is null) return [];
+
+        List<string> result = [];
+        foreach (string value in values)
+        {
+            string trimmed = value.Trim();
+            if (!string.IsNullOrWhiteSpace(trimmed) &&
+                !result.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+            {
+                result.Add(trimmed);
+            }
+        }
+        return result;
     }
 }
+

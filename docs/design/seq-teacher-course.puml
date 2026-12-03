@@ -1,5 +1,5 @@
 @startuml
-title Quorum — Sequence Diagram: Teacher Course Creation & Enrolments
+title Quorum — Sequence Diagram: Teacher Course Creation, Co-Teaching & Enrolments
 autonumber
 
 actor Teacher
@@ -9,44 +9,54 @@ participant "RegistrationService" as RegSvc
 participant "IDataStore" as Store
 
 == Create Course ==
-Teacher -> UI : Submit Code, Title, Capacity, MinToRun
-UI -> CrsSvc : CreateCourse(actor, code, title, capacity, minToRun)
-CrsSvc -> Store : LoadCourses()
-Store --> CrsSvc : courses
+Teacher -> UI : Submit Code, Title, Department, Level, Capacity, MinToRun
+UI -> CrsSvc : CreateCourse(actor, code, title, capacity, minToRun, dept, level)
+CrsSvc -> Store : LoadPolicy() & LoadCourses()
+Store --> CrsSvc : policy & courses
 
-alt Unauthorized actor or invalid/duplicate course
+alt Unauthorized actor, invalid dept/level, or invalid/duplicate course
   CrsSvc --> UI : OperationResult(IsSuccess = false, Message)
   UI --> Teacher : Show error message
 else Valid
-  CrsSvc -> CrsSvc : Create Course(TeacherId = actor.Id, Credits = 3) and add to courses
+  CrsSvc -> CrsSvc : Create Course(TeacherId = actor.Id, Credits = 3, Dept, Level)
   CrsSvc -> Store : SaveCourses(courses)
   Store --> CrsSvc : saved
   CrsSvc --> UI : OperationResult(IsSuccess = true, Message)
   UI -> CrsSvc : GetTeacherCourses(actor)
-  CrsSvc -> Store : LoadCourses()
-  Store --> CrsSvc : courses
   CrsSvc --> UI : List<Course>
-  UI -> CrsSvc : GetCourseStatus(courseCode) (repeat for each course)
-  CrsSvc --> UI : CourseStatus (Open | Running | Full)
-  UI --> Teacher : Display updated courses with status
+  UI --> Teacher : Display updated courses with status & instructors
+end
+
+== View & Assign Co-Teachers ==
+Teacher -> UI : Select course & fellow teacher
+UI -> CrsSvc : AssignCoTeacher(actor, courseCode, teacherId)
+CrsSvc -> Store : LoadCourses() & LoadUsers()
+Store --> CrsSvc : courses & users
+
+alt Not course teacher/Admin or invalid/duplicate teacher
+  CrsSvc --> UI : OperationResult(IsSuccess = false, Message)
+  UI --> Teacher : Show error message
+else Authorized
+  CrsSvc -> Store : SaveCourses(courses)
+  CrsSvc --> UI : OperationResult(IsSuccess = true, Message)
+  UI -> CrsSvc : GetCourseTeachers(courseCode)
+  CrsSvc --> UI : List<User> (lead + co-teachers)
+  UI --> Teacher : Display updated course instructors
 end
 
 == View Enrolled Students ==
-Teacher -> UI : Select own course
+Teacher -> UI : Select led or co-taught course
 UI -> RegSvc : GetCourseEnrolments(actor, courseCode)
 RegSvc -> Store : LoadCourses()
 Store --> RegSvc : courses
 
-alt Actor is not this course's teacher and not an Administrator, or course not found
+alt Not lead/co-teacher of course and not Admin, or course not found
   RegSvc --> UI : List<Student> (empty)
-  UI --> Teacher : Show "No students to display"
+  UI --> Teacher : Show empty enrolment table
 else Authorized
-  RegSvc -> Store : LoadRegistrations()
-  Store --> RegSvc : regs
-  RegSvc -> Store : LoadUsers()
-  Store --> RegSvc : users
-  RegSvc -> RegSvc : Filter regs by courseCode and match to Student users
-  RegSvc --> UI : List<Student>
+  RegSvc -> Store : LoadRegistrations() & LoadUsers()
+  Store --> RegSvc : regs & users
+  RegSvc --> UI : List<Student> (with MatricNumber, Dept, Level, Email)
   UI --> Teacher : Display enrolled students
 end
 @enduml

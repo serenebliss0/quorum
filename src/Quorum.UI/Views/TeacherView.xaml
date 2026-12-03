@@ -1,7 +1,8 @@
 <UserControl x:Class="Quorum.UI.Views.TeacherView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:svc="clr-namespace:Quorum.UI.Services">
+             xmlns:svc="clr-namespace:Quorum.UI.Services"
+             xmlns:controls="clr-namespace:Quorum.UI.Views.Controls">
     <UserControl.Resources>
         <svc:StatusPillBrushConverter x:Key="PillBgConverter" IsForeground="False" />
         <svc:StatusPillBrushConverter x:Key="PillFgConverter" IsForeground="True" />
@@ -9,27 +10,29 @@
 
     <Grid Margin="0,0,12,12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition x:Name="NavColumn" Width="220" />
+            <ColumnDefinition x:Name="NavColumn" Width="226" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- Left Collapsible Navigation Rail -->
-        <Grid Grid.Column="0" Margin="10,6,10,0">
+        <Grid x:Name="RailGrid" Grid.Column="0" Margin="10,6,10,0">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <StackPanel Grid.Row="0">
-                <Button Style="{StaticResource NavItemButtonStyle}"
-                        Margin="0,0,0,6"
+                <Button x:Name="ToggleNavBtn"
+                        Style="{StaticResource NavItemButtonStyle}"
+                        Margin="0,0,0,8"
                         ToolTipService.InitialShowDelay="800"
                         ToolTip="Collapse or expand navigation menu"
                         Click="OnToggleNavClick">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Path Data="M3 6h18M3 12h18M3 18h18"
+                        <Path x:Name="ToggleNavIcon"
+                              Data="M3 6h18M3 12h18M3 18h18"
                               Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.7"
-                              Width="15" Height="15" Stretch="Uniform" Margin="4,0,0,0" />
+                              Width="16" Height="16" Stretch="Uniform" Margin="4,0,0,0" />
                         <TextBlock x:Name="CollapseNavLabel" Text="Menu"
                                    Style="{StaticResource CaptionTextStyle}"
                                    Margin="12,0,0,0" VerticalAlignment="Center" />
@@ -38,17 +41,17 @@
 
                 <Button x:Name="CoursesNavBtn"
                         Style="{StaticResource NavItemButtonStyle}"
-                        Background="{DynamicResource BgSurfaceBrush}"
                         Margin="0,0,0,4"
                         ToolTipService.InitialShowDelay="800"
-                        ToolTip="View My Courses"
+                        ToolTip="My Courses"
                         Click="OnSelectCoursesNav">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="CoursesIndicator" Width="3" Height="16" CornerRadius="2"
                                 Background="{DynamicResource AccentPrimaryBrush}" Margin="0,0,10,0" />
-                        <Path Data="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
+                        <Path x:Name="CoursesIcon"
+                              Data="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"
                               Stroke="{DynamicResource AccentPrimaryBrush}" StrokeThickness="1.6"
-                              Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
                         <TextBlock x:Name="CoursesNavLabel" Text="My Courses"
                                    Style="{StaticResource BodyStrongTextStyle}"
                                    Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -64,9 +67,10 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="CreateIndicator" Width="3" Height="16" CornerRadius="2"
                                 Background="Transparent" Margin="0,0,10,0" />
-                        <Path Data="M12 5v14M5 12h14"
+                        <Path x:Name="CreateIcon"
+                              Data="M12 5v14M5 12h14"
                               Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
-                              Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
                         <TextBlock x:Name="CreateNavLabel" Text="Create Course"
                                    Style="{StaticResource BodyTextStyle}"
                                    Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -75,32 +79,73 @@
 
                 <Button x:Name="EnrolmentsNavBtn"
                         Style="{StaticResource NavItemButtonStyle}"
+                        Margin="0,0,0,4"
                         ToolTipService.InitialShowDelay="800"
-                        ToolTip="View Enrolled Students"
+                        ToolTip="Enrolled Students"
                         Click="OnSelectEnrolmentsNav">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="EnrolmentsIndicator" Width="3" Height="16" CornerRadius="2"
                                 Background="Transparent" Margin="0,0,10,0" />
-                        <Path Data="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
+                        <Path x:Name="EnrolmentsIcon"
+                              Data="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
                               Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
-                              Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" />
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
                         <TextBlock x:Name="EnrolmentsNavLabel" Text="Enrolments"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="FacultyNavBtn"
+                        Style="{StaticResource NavItemButtonStyle}"
+                        Margin="0,0,0,4"
+                        ToolTipService.InitialShowDelay="800"
+                        ToolTip="Course Teachers &amp; Co-Teaching"
+                        Click="OnSelectFacultyNav">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="FacultyIndicator" Width="3" Height="16" CornerRadius="2"
+                                Background="Transparent" Margin="0,0,10,0" />
+                        <Path x:Name="FacultyIcon"
+                              Data="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
+                              Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock x:Name="FacultyNavLabel" Text="Course Teachers"
+                                   Style="{StaticResource BodyTextStyle}"
+                                   Margin="10,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+
+                <Button x:Name="ProfileNavBtn"
+                        Style="{StaticResource NavItemButtonStyle}"
+                        ToolTipService.InitialShowDelay="800"
+                        ToolTip="View &amp; Edit Teacher Profile"
+                        Click="OnSelectProfileNav">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="ProfileIndicator" Width="3" Height="16" CornerRadius="2"
+                                Background="Transparent" Margin="0,0,10,0" />
+                        <Path x:Name="ProfileIcon"
+                              Data="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"
+                              Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
+                              Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
+                        <TextBlock x:Name="ProfileNavLabel" Text="My Profile"
                                    Style="{StaticResource BodyTextStyle}"
                                    Margin="10,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </StackPanel>
 
-            <Button Grid.Row="1"
+            <Button x:Name="LogoutBtn"
+                    Grid.Row="1"
                     Style="{StaticResource NavItemButtonStyle}"
                     Background="{DynamicResource BgSurfaceBrush}"
                     ToolTipService.InitialShowDelay="800"
                     ToolTip="Log Out"
                     Click="OnLogoutClick">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Path Data="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
+                    <Path x:Name="LogoutIcon"
+                          Data="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"
                           Stroke="{DynamicResource TextSecondaryBrush}" StrokeThickness="1.6"
-                          Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="4,0,0,0" />
+                          Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" Margin="4,0,0,0" />
                     <TextBlock x:Name="LogoutLabel" Text="Log Out"
                                Style="{StaticResource BodyTextStyle}"
                                Margin="10,0,0,0" VerticalAlignment="Center" />
@@ -110,11 +155,14 @@
 
         <!-- Workspace Canvas -->
         <Border Grid.Column="1" Style="{StaticResource WorkspaceCanvasStyle}">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="WorkspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel>
-                    <TextBlock Text="Teacher Workspace"
-                               Style="{StaticResource TitleTextStyle}"
-                               Margin="0,0,0,12" />
+                    <TextBlock x:Name="PageHeadingText" Text="My Courses"
+                               Style="{StaticResource TitleTextStyle}" />
+                    <TextBlock x:Name="TeacherIdentityText"
+                               Text="Teacher"
+                               Style="{StaticResource CaptionTextStyle}"
+                               Margin="0,2,0,12" />
 
                     <Border x:Name="StatusBanner"
                             Style="{StaticResource InfoBarStyle}"
@@ -125,22 +173,36 @@
                                    TextWrapping="Wrap" />
                     </Border>
 
-                    <!-- My Courses Card -->
-                    <Border x:Name="MyCoursesCard" Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                    <!-- Page 1: My Courses -->
+                    <Border x:Name="CoursesPage" Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="My Courses"
-                                       Style="{StaticResource SectionTextStyle}"
-                                       Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Courses You Teach or Co-Teach"
+                                           Style="{StaticResource SectionTextStyle}"
+                                           VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="New Course"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        Click="OnSelectCreateNav" />
+                            </Grid>
 
                             <DataGrid x:Name="TeacherCoursesGrid"
                                       Style="{StaticResource FluentDataGridStyle}"
+                                      MaxHeight="480"
                                       SelectionChanged="OnTeacherCourseSelected">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="110" FontWeight="SemiBold" />
-                                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" />
-                                    <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="90" />
-                                    <DataGridTextColumn Header="MinToRun" Binding="{Binding MinToRun}" Width="90" />
-                                    <DataGridTemplateColumn Header="Status" Width="110">
+                                    <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="85" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.5*" />
+                                    <DataGridTextColumn Header="Department" Binding="{Binding Department}" Width="1.1*" />
+                                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="85" />
+                                    <DataGridTextColumn Header="Instructors" Binding="{Binding InstructorsText}" Width="1.2*" />
+                                    <DataGridTextColumn Header="Credits" Binding="{Binding Credits}" Width="65" />
+                                    <DataGridTextColumn Header="Capacity" Binding="{Binding Capacity}" Width="75" />
+                                    <DataGridTextColumn Header="MinToRun" Binding="{Binding MinToRun}" Width="80" />
+                                    <DataGridTemplateColumn Header="Status" Width="105">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <Border CornerRadius="999" Padding="10,3" HorizontalAlignment="Left"
@@ -158,87 +220,164 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Responsive Split: Create Course + Enrolled Students -->
-                    <Grid x:Name="BottomSplitGrid">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition x:Name="SplitColLeft" Width="*" />
-                            <ColumnDefinition x:Name="SplitColGap" Width="14" />
-                            <ColumnDefinition x:Name="SplitColRight" Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
+                    <!-- Page 2: Create Course -->
+                    <Border x:Name="CreateCoursePage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Create a New Course"
+                                           Style="{StaticResource SectionTextStyle}" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Content="Create Course"
+                                        Style="{StaticResource PrimaryButtonStyle}"
+                                        ToolTipService.InitialShowDelay="800"
+                                        ToolTip="Creates a new course starting with a default of 3 credits. Only an Administrator can edit credits."
+                                        Click="OnCreateCourseClick" />
+                            </Grid>
 
-                        <!-- Create Course Form (NO Credits field) -->
-                        <Border x:Name="CreateCourseCard"
-                                Grid.Row="0" Grid.Column="0"
-                                Style="{StaticResource CardStyle}">
+                            <TextBlock Text="Code" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                            <TextBox x:Name="CourseCodeBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,12" />
+
+                            <TextBlock Text="Title" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                            <TextBox x:Name="CourseTitleBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,12" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Department" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="CourseDepartmentCombo" Style="{StaticResource FluentComboBoxStyle}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Level / Year" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <ComboBox x:Name="CourseLevelCombo" Style="{StaticResource FluentComboBoxStyle}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Capacity" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="CourseCapacityBox"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             ToolTipService.InitialShowDelay="800"
+                                             ToolTip="Maximum number of students permitted to register for this course." />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="MinToRun" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="CourseMinToRunBox"
+                                             Style="{StaticResource FluentTextBoxStyle}"
+                                             ToolTipService.InitialShowDelay="800"
+                                             ToolTip="Minimum number of registered students required for the course to reach Running (quorum)." />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Page 3: Enrolled Students -->
+                    <Border x:Name="EnrolmentsPage" Style="{StaticResource CardStyle}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock x:Name="EnrolmentsHeadingText"
+                                       Text="Enrolled Students"
+                                       Style="{StaticResource SectionTextStyle}"
+                                       Margin="0,0,0,8" />
+
+                            <TextBlock Text="Select Course" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="EnrolmentCourseCombo"
+                                      Style="{StaticResource FluentComboBoxStyle}"
+                                      DisplayMemberPath="Code"
+                                      SelectionChanged="OnEnrolmentCourseChanged"
+                                      Margin="0,0,0,12" />
+
+                            <DataGrid x:Name="EnrolledStudentsGrid" Style="{StaticResource FluentDataGridStyle}" MaxHeight="450">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="MatricNumber" Binding="{Binding MatricNumber}" Width="110" FontWeight="SemiBold" />
+                                    <DataGridTextColumn Header="FullName" Binding="{Binding FullName}" Width="1.3*" />
+                                    <DataGridTextColumn Header="Department" Binding="{Binding Department}" Width="1.1*" />
+                                    <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="85" />
+                                    <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.3*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Page 4: Course Teachers & Co-Teaching -->
+                    <StackPanel x:Name="FacultyPage" Visibility="Collapsed">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
                             <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="Create Course"
-                                               Style="{StaticResource SectionTextStyle}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Content="Create Course"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            ToolTipService.InitialShowDelay="800"
-                                            ToolTip="Creates a new course starting with a default of 3 credits. Only an Administrator can edit credits."
-                                            Click="OnCreateCourseClick" />
-                                </Grid>
-
-                                <TextBlock Text="Code" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
-                                <TextBox x:Name="CourseCodeBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,10" />
-
-                                <TextBlock Text="Title" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
-                                <TextBox x:Name="CourseTitleBox" Style="{StaticResource FluentTextBoxStyle}" Margin="0,0,0,10" />
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="10" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Capacity" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
-                                        <TextBox x:Name="CourseCapacityBox"
-                                                 Style="{StaticResource FluentTextBoxStyle}"
-                                                 ToolTipService.InitialShowDelay="800"
-                                                 ToolTip="Maximum number of students permitted to register for this course." />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="MinToRun" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
-                                        <TextBox x:Name="CourseMinToRunBox"
-                                                 Style="{StaticResource FluentTextBoxStyle}"
-                                                 ToolTipService.InitialShowDelay="800"
-                                                 ToolTip="Minimum number of registered students required for the course to reach Running (quorum)." />
-                                    </StackPanel>
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Enrolled Students Card -->
-                        <Border x:Name="EnrolmentsCard"
-                                Grid.Row="0" Grid.Column="2"
-                                Style="{StaticResource CardStyle}">
-                            <StackPanel>
-                                <TextBlock x:Name="EnrolmentsHeadingText"
-                                           Text="Enrolled Students"
+                                <TextBlock Text="All Courses &amp; Assigned Instructors"
                                            Style="{StaticResource SectionTextStyle}"
                                            Margin="0,0,0,10" />
-
-                                <DataGrid x:Name="EnrolledStudentsGrid" Style="{StaticResource FluentDataGridStyle}">
+                                <DataGrid x:Name="AllCourseFacultyGrid"
+                                          Style="{StaticResource FluentDataGridStyle}"
+                                          MaxHeight="260"
+                                          SelectionChanged="OnFacultyCourseSelected">
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="MatricNumber" Binding="{Binding MatricNumber}" Width="110" FontWeight="SemiBold" />
-                                        <DataGridTextColumn Header="FullName" Binding="{Binding FullName}" Width="1.4*" />
-                                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="*" />
+                                        <DataGridTextColumn Header="Code" Binding="{Binding Code}" Width="95" FontWeight="SemiBold" />
+                                        <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="1.5*" />
+                                        <DataGridTextColumn Header="Instructors" Binding="{Binding InstructorsText}" Width="1.5*" />
+                                        <DataGridTextColumn Header="Capacity" Binding="{Binding CapacityText}" Width="90" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </StackPanel>
                         </Border>
-                    </Grid>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock x:Name="SelectedFacultyHeading"
+                                           Text="Teachers on Selected Course &amp; Co-Teacher Assignment"
+                                           Style="{StaticResource SectionTextStyle}"
+                                           Margin="0,0,0,10" />
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="10" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Your Course" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="AssignCoTeacherCourseCombo"
+                                                  Style="{StaticResource FluentComboBoxStyle}"
+                                                  DisplayMemberPath="Code" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Add Co-Teacher" Style="{StaticResource CaptionTextStyle}" Margin="0,0,0,4" />
+                                        <ComboBox x:Name="AssignCoTeacherCombo"
+                                                  Style="{StaticResource FluentComboBoxStyle}"
+                                                  DisplayMemberPath="FullName" />
+                                    </StackPanel>
+                                    <Button Grid.Column="4" Content="Assign Co-Teacher"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            VerticalAlignment="Bottom"
+                                            Click="OnAssignCoTeacherClick" />
+                                </Grid>
+
+                                <DataGrid x:Name="SelectedCourseTeachersGrid" Style="{StaticResource FluentDataGridStyle}" MaxHeight="200">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="FullName" Binding="{Binding FullName}" Width="1.3*" FontWeight="SemiBold" />
+                                        <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="*" />
+                                        <DataGridTextColumn Header="Department" Binding="{Binding Department}" Width="1.2*" />
+                                        <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="1.3*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Page 5: Profile -->
+                    <controls:ProfilePanel x:Name="ProfilePage" Visibility="Collapsed" />
                 </StackPanel>
             </ScrollViewer>
         </Border>
